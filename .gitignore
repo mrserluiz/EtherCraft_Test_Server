@@ -1,0 +1,13 @@
+# Artefatos locais e dados privados
+*.jar
+*.zip
+*.log
+test-output/
+world/
+world_nether/
+world_the_end/
+plugins/
+eula.txt
+server.properties
+.env
+secrets/
