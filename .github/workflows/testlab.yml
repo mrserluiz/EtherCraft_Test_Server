@@ -1,0 +1,41 @@
+name: EtherCraft TestLab — Paper smoke test
+
+on:
+  workflow_dispatch:
+    inputs:
+      paper_url:
+        description: 'URL HTTPS oficial do .jar PaperMC para testar'
+        required: true
+        type: string
+      paper_sha256:
+        description: 'SHA-256 esperado do .jar (64 caracteres hexadecimais)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Download verificado e teste isolado
+        env:
+          PAPER_URL: ${{ inputs.paper_url }}
+          PAPER_SHA256: ${{ inputs.paper_sha256 }}
+        run: bash scripts/smoke-test.sh
+      - name: Publicar relatórios
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ethercraft-testlab-report
+          path: |
+            test-output/
+          if-no-files-found: warn
+          retention-days: 7
