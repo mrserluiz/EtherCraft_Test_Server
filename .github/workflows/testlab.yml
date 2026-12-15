@@ -36,6 +36,7 @@ jobs:
         with:
           name: ethercraft-testlab-report
           path: |
-            test-output/
+            test-output/report.txt
+            test-output/console.log
           if-no-files-found: warn
           retention-days: 7
