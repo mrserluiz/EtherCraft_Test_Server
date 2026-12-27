@@ -42,3 +42,11 @@ O console e o mundo da sessão interativa não são publicados; apenas o resumo 
 - https://geysermc.org/wiki/floodgate/features/
 - https://geysermc.org/wiki/api/downloads.geysermc.org/build-specific/
 - https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features
+
+## Primeira sessão de conexão
+
+- Agente dedicado criado, separado do agente antigo. As duas rotas gratuitas foram reservadas no painel Playit (não publicamos os nomes nem credenciais aqui). O túnel Bedrock NetherNet para Geyser atualmente é experimental e pode mudar.
+- [Registro do agente](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52114336327): sucesso; sem Minecraft ou portas publicadas.
+- [Primeira tentativa](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52114882816): Paper, Geyser e Floodgate iniciaram e dois perfis autenticados foram incluídos na whitelist. Os dois túneis apareceram online, mas não houve confirmação de registro da sinalização externa do Geyser no prazo; a sessão foi encerrada automaticamente. Nenhum login foi presumido.
+- Ajuste: a lista de candidatos WebRTC é colocada em `bedrock.signaling.advertise-addresses`, conforme o esquema Geyser v11+. Se NXS não registrar na primeira inicialização, o servidor é reiniciado com o agente já iniciado, após persistir e verificar os dois perfis da whitelist. O Java continua testável durante a janela de QA mesmo se NXS não registrar. Relatórios indicam apenas categorias de diagnóstico e presença de login, sem divulgar valores sensíveis.
+- Execuções interativas iniciadas pelo operador em commits únicos para homologação; os workflows efêmeros são removidos após iniciar. O modo regular `session` continua manual.
