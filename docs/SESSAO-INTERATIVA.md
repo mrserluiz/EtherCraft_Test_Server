@@ -1,0 +1,44 @@
+# TestLab v0.2 — sessão interativa de homologação
+
+## Escopo aprovado em 27/12/2026
+
+Ambos os clientes, Java e Bedrock, em uma máquina efêmera GitHub Actions, exclusivamente para testar software do EtherCraft. O runner público do GitHub não é um servidor de jogo permanente. A sessão manual dura no máximo 12 minutos após a inicialização do túnel; o job inteiro tem teto de 23 minutos. Sem reinício automático, sem mundo de produção, sem RCON, sem SSH e sem portas administrativas públicas.
+
+## Versões candidatas fixadas
+- Paper 26.4.1 #91 (hash previamente verificado)
+- Geyser-Spigot 2.13.0-SNAPSHOT #1358
+- Floodgate-Spigot 2.2.5-SNAPSHOT #143
+- Playit Agent 2.1.1 (imagem oficial fixada por digest)
+- Java 25
+
+As duas builds GeyserMC são selecionadas pelo número e versão e têm seus hashes conferidos pela API de downloads oficial. ViaVersion e demais plugins permanecem fora deste primeiro teste: Paper e Geyser precisam aceitar o mesmo protocolo Java 26.4.1.
+
+## Primeiro valide o modo smoke
+
+Actions → [EtherCraft TestLab — Crossplay QA](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/workflows/crossplay.yml) → Run workflow → smoke. Este modo não usa segredos nem abre túneis. Verifique inicialização dos plugins, as portas TCP e UDP locais do Geyser e encerramento limpo.
+
+## Configure o Playit (somente conta do proprietário)
+
+1. Entre em https://playit.gg/ e crie um agente dedicado e exclusivo do TestLab, não reutilize o agente de produção.
+2. Crie um túnel Minecraft Java com destino local 127.0.0.1:25565; registre o endereço atribuído.
+3. Crie o túnel do tipo **Minecraft Bedrock (NetherNet)** (não o preset Bedrock antigo), no mesmo agente. Em Configuration help → Geyser, copie as configurações completas oferecidas por Playit. O preset NetherNet exige sinalização específica; não basta um túnel UDP.
+4. Configure os quatro Repository Secrets no [GitHub do TestLab](https://github.com/mrserluiz/EtherCraft_Test_Server/settings/secrets/actions):
+   - PLAYIT_AGENT_SECRET: chave do agente dedicado.
+   - TESTLAB_NETHERNET_CONFIG: trecho YAML do botão Copy da ajuda de configuração Geyser (contém token privado).
+   - TESTLAB_JAVA_PLAYER: nick Java exato (conta oficial).
+   - TESTLAB_BEDROCK_PLAYER: gamertag Xbox exato, sem o prefixo Floodgate.
+5. **Nunca** copie as chaves ou o trecho YAML no chat, issues, commits, inputs de Actions ou logs. Nenhuma cobrança ou plano premium é necessário antes de verificar as opções disponíveis na conta.
+
+## Sessão
+
+Actions → Crossplay QA → Run workflow → session (branch main).
+
+O laboratório inicia mundo novo, modo criativo e pacífico, com online-mode e whitelist obrigatórios. Geyser usa Floodgate e mantém o prefixo padrão. O agente Playit só inicia depois de a whitelist conter exatamente os dois perfis autenticados. Caso a consulta de um perfil não funcione, o workflow falha fechado. Nenhuma autenticação é desativada e nenhum operador é criado.
+
+O console e o mundo da sessão interativa não são publicados; apenas o resumo não sensível. O runner encerra servidor e agente no prazo, deixando os endereços reservados no painel Playit. O endereço fica offline enquanto o runner estiver desligado. Nenhuma confirmação de login é inferida até o usuário conectar.
+
+## Referências oficiais
+- https://playit.gg/support/use-geyser-with-playit/
+- https://geysermc.org/wiki/floodgate/features/
+- https://geysermc.org/wiki/api/downloads.geysermc.org/build-specific/
+- https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features

@@ -1,0 +1,68 @@
+name: EtherCraft TestLab — Crossplay QA
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'smoke: teste local; session: sessão interativa de homologação (até 12 min)'
+        type: choice
+        options:
+          - smoke
+          - session
+        default: smoke
+        required: true
+
+permissions:
+  contents: read
+concurrency:
+  group: ethercraft-testlab
+  cancel-in-progress: false
+
+jobs:
+  crossplay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 23
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Preparar o leitor YAML
+        run: python3 -m pip install --disable-pip-version-check PyYAML==6.0.3
+      - name: Testar Paper, Geyser e Floodgate sem expor portas
+        if: inputs.mode == 'smoke'
+        run: python3 scripts/crossplay.py smoke
+      - name: Sessão interativa restrita (máximo 12 minutos)
+        if: inputs.mode == 'session' && github.ref == 'refs/heads/main'
+        env:
+          PLAYIT_AGENT_SECRET: ${{ secrets.PLAYIT_AGENT_SECRET }}
+          TESTLAB_NETHERNET_CONFIG: ${{ secrets.TESTLAB_NETHERNET_CONFIG }}
+          TESTLAB_JAVA_PLAYER: ${{ secrets.TESTLAB_JAVA_PLAYER }}
+          TESTLAB_BEDROCK_PLAYER: ${{ secrets.TESTLAB_BEDROCK_PLAYER }}
+        run: python3 scripts/crossplay.py session
+      - name: Relatório
+        if: always()
+        run: |
+          if [ -f test-output/crossplay-report.txt ]; then
+            cat test-output/crossplay-report.txt >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Publicar somente relatório e console isolado (smoke)
+        if: always() && inputs.mode == 'smoke'
+        uses: actions/upload-artifact@v5
+        with:
+          name: ethercraft-crossplay-smoke
+          path: |
+            test-output/crossplay-report.txt
+            test-output/crossplay-console.log
+          retention-days: 7
+          if-no-files-found: warn
+      - name: Publicar somente relatório não sensível (sessão)
+        if: always() && inputs.mode == 'session'
+        uses: actions/upload-artifact@v5
+        with:
+          name: ethercraft-crossplay-session
+          path: test-output/crossplay-report.txt
+          retention-days: 7
+          if-no-files-found: warn
