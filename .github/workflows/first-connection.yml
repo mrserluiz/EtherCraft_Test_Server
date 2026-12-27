@@ -1,0 +1,46 @@
+name: EtherCraft TestLab — primeira sessão de conexão
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/first-connection.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ethercraft-testlab
+  cancel-in-progress: false
+jobs:
+  first-connection:
+    if: github.event.head_commit.message == 'Run authorized one-time TestLab connection QA'
+    runs-on: ubuntu-latest
+    timeout-minutes: 23
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Preparar leitor YAML
+        run: python3 -m pip install --disable-pip-version-check PyYAML==6.0.3
+      - name: Sessão interativa restrita (até 12 minutos)
+        env:
+          PLAYIT_AGENT_SECRET: ${{ secrets.PLAYIT_AGENT_SECRET }}
+          TESTLAB_NETHERNET_CONFIG: ${{ secrets.TESTLAB_NETHERNET_CONFIG }}
+          TESTLAB_JAVA_PLAYER: ${{ secrets.TESTLAB_JAVA_PLAYER }}
+          TESTLAB_BEDROCK_PLAYER: ${{ secrets.TESTLAB_BEDROCK_PLAYER }}
+        run: python3 scripts/crossplay.py session
+      - name: Resumo não sensível
+        if: always()
+        run: |
+          if [ -f test-output/crossplay-report.txt ]; then
+            cat test-output/crossplay-report.txt >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Publicar somente relatório não sensível
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: ethercraft-first-connection
+          path: test-output/crossplay-report.txt
+          retention-days: 7
+          if-no-files-found: warn
