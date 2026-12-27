@@ -8,24 +8,30 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'smoke: teste local; session: sessão interativa de homologação (até 12 min)'
+        description: 'smoke: teste local; session: sessão interativa de homologação'
         type: choice
         options:
           - smoke
           - session
         default: smoke
         required: true
+      session_minutes:
+        description: 'Duração da janela interativa'
+        type: choice
+        options: ['12', '30']
+        default: '30'
+        required: true
 
 permissions:
   contents: read
 concurrency:
-  group: ethercraft-testlab
+  group: ${{ (github.event_name == 'push' || inputs.mode == 'smoke') && 'ethercraft-testlab-smoke' || 'ethercraft-testlab' }}
   cancel-in-progress: false
 
 jobs:
   crossplay:
     runs-on: ubuntu-latest
-    timeout-minutes: 23
+    timeout-minutes: 43
     steps:
       - uses: actions/checkout@v5
         with:
@@ -39,13 +45,14 @@ jobs:
       - name: Testar Paper, Geyser e Floodgate sem expor portas
         if: github.event_name == 'push' || inputs.mode == 'smoke'
         run: python3 scripts/crossplay.py smoke
-      - name: Sessão interativa restrita (máximo 12 minutos)
+      - name: Sessão interativa restrita (até 30 minutos)
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'session' && github.ref == 'refs/heads/main'
         env:
           PLAYIT_AGENT_SECRET: ${{ secrets.PLAYIT_AGENT_SECRET }}
           TESTLAB_NETHERNET_CONFIG: ${{ secrets.TESTLAB_NETHERNET_CONFIG }}
           TESTLAB_JAVA_PLAYER: ${{ secrets.TESTLAB_JAVA_PLAYER }}
           TESTLAB_BEDROCK_PLAYER: ${{ secrets.TESTLAB_BEDROCK_PLAYER }}
+          TESTLAB_SESSION_MINUTES: ${{ inputs.session_minutes }}
         run: python3 scripts/crossplay.py session
       - name: Relatório
         if: always()
