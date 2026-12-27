@@ -2,7 +2,7 @@
 
 ## Escopo aprovado em 27/12/2026
 
-Ambos os clientes, Java e Bedrock, em uma máquina efêmera GitHub Actions, exclusivamente para testar software do EtherCraft. O runner público do GitHub não é um servidor de jogo permanente. A sessão manual dura no máximo 12 minutos após a inicialização do túnel; o job inteiro tem teto de 23 minutos. Sem reinício automático, sem mundo de produção, sem RCON, sem SSH e sem portas administrativas públicas.
+Ambos os clientes, Java e Bedrock, em uma máquina efêmera GitHub Actions, exclusivamente para testar software do EtherCraft. O runner público do GitHub não é um servidor de jogo permanente. A sessão manual permite 12 ou 30 minutos de homologação após a inicialização do túnel, selecionáveis no workflow; o job inteiro tem teto de 43 minutos. A janela de 30 min foi solicitada pelo proprietário em 27/12/2026. Sem reinício automático, sem mundo de produção, sem RCON, sem SSH e sem portas administrativas públicas.
 
 ## Versões candidatas fixadas
 - Paper 26.4.1 #91 (hash previamente verificado)
@@ -31,7 +31,7 @@ Actions → [EtherCraft TestLab — Crossplay QA](https://github.com/mrserluiz/E
 
 ## Sessão
 
-Actions → Crossplay QA → Run workflow → session (branch main).
+Actions → Crossplay QA → Run workflow → session (branch main) → session_minutes: 12 ou 30 (padrão: 30).
 
 O laboratório inicia mundo novo, modo criativo e pacífico, com online-mode e whitelist obrigatórios. Geyser usa Floodgate e mantém o prefixo padrão. O agente Playit só inicia depois de a whitelist conter exatamente os dois perfis autenticados. Caso a consulta de um perfil não funcione, o workflow falha fechado. Nenhuma autenticação é desativada e nenhum operador é criado.
 
