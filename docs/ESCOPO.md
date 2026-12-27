@@ -38,3 +38,6 @@ Reativar o antigo EtherCraft_Test_Server como laboratório temporário e control
 - Nunca publicar token, senha, IP de administração, whitelist, backup ou arquivos de mundo.
 - Plugins de terceiros só de fontes verificadas e sob licença adequada.
 - Ambiente isolado e descartável; dados de teste não retornam à produção.
+
+## Atualização v0.1.1 — 27/12/2026
+O escopo original é mantido como referência histórica. A seleção manual de URL/hash da fase v0.1 foi substituída por versão e build exatas, com URL e SHA-256 resolvidos na API oficial PaperMC. Veja [RETOMADA.md](RETOMADA.md). Nenhuma alteração de produção foi autorizada.

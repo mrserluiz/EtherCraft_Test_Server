@@ -3,17 +3,23 @@ name: EtherCraft TestLab — Paper smoke test
 on:
   workflow_dispatch:
     inputs:
-      paper_url:
-        description: 'URL HTTPS oficial do .jar PaperMC para testar'
+      paper_version:
+        description: 'Versão Minecraft Java (ex.: 26.4.1)'
         required: true
+        default: '26.4.1'
         type: string
-      paper_sha256:
-        description: 'SHA-256 esperado do .jar (64 caracteres hexadecimais)'
+      paper_build:
+        description: 'Número exato da build Paper (ex.: 91)'
         required: true
+        default: '91'
         type: string
 
 permissions:
   contents: read
+
+concurrency:
+  group: ethercraft-testlab
+  cancel-in-progress: false
 
 jobs:
   smoke-test:
@@ -21,15 +27,25 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '25'
       - name: Download verificado e teste isolado
         env:
-          PAPER_URL: ${{ inputs.paper_url }}
-          PAPER_SHA256: ${{ inputs.paper_sha256 }}
+          PAPER_VERSION: ${{ inputs.paper_version }}
+          PAPER_BUILD: ${{ inputs.paper_build }}
         run: bash scripts/smoke-test.sh
+      - name: Resumo da execução
+        if: always()
+        run: |
+          if [ -f test-output/report.txt ]; then
+            cat test-output/report.txt >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'O teste não chegou a produzir relatório.' >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Publicar relatórios
         if: always()
         uses: actions/upload-artifact@v4
@@ -38,5 +54,6 @@ jobs:
           path: |
             test-output/report.txt
             test-output/console.log
+            test-output/paper-build.json
           if-no-files-found: warn
           retention-days: 7

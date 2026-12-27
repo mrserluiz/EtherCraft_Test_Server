@@ -5,18 +5,22 @@ Laboratório **temporário, isolado e automatizado** para testes do Paper Minecr
 **Não é hospedagem de servidor jogável.** Não executa testes nos mundos de produção.
 
 ## Estado
-- v0.1: infraestrutura inicial do smoke test no GitHub Actions.
-- Nenhuma execução validada ainda. Não equivale a suporte comprovado a Paper 26.4, Geyser ou plugins.
+- v0.1.1: retomada do smoke test, com seleção de build, consulta automática ao serviço oficial PaperMC v3, verificação SHA-256 e encerramento validado.
+- Alvo inicial: Paper 26.4.1 #91 (Beta a confirmar pelo serviço de downloads). Java 25.
+- Controle de comparação: Paper 26.3 #278.
+- O status real depende de uma execução concluída em Actions. O smoke test não comprova compatibilidade com plugins ou clientes.
 
 ## Uso
-1. Abra **Actions → EtherCraft TestLab — Paper smoke test → Run workflow**.
-2. Informe uma URL HTTPS **oficial** do arquivo PaperMC `.jar` e o **SHA-256 publicado/verificado** da mesma build.
-3. Consulte o resultado do job e baixe o artefato `ethercraft-testlab-report`.
-4. Se a build exigir outra versão de Java, ajuste a configuração do workflow antes de testar.
+1. Abra [Actions → EtherCraft TestLab — Paper smoke test](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/workflows/testlab.yml) → Run workflow.
+2. Informe a versão Minecraft e o número exato da build (padrão 26.4.1 / 91).
+3. Consulte o resultado do job e o artefato `ethercraft-testlab-report`.
+4. Para comparar com a produção, rode novamente com versão 26.3 / build 278, sem usar os arquivos de produção.
 
-**Atenção:** não coloque tokens, senhas, mundos ou plugins privados nos campos de entrada.
+O laboratório busca a URL, o canal e o SHA-256 publicados pela API oficial. Uma build inexistente ou falha de verificação interrompe o teste.
+
+**Atenção:** não coloque tokens, senhas, mundos ou plugins privados no repositório.
 
 ## Documentação
-[Escopo, fases, segurança e critérios de aceite](docs/ESCOPO.md).
+[Escopo, fases, segurança e critérios de aceite](docs/ESCOPO.md). Veja também [a retomada v0.1.1](docs/RETOMADA.md).
 
 O GitHub Actions é usado apenas para testes curtos e controlados, sujeito aos limites e políticas da plataforma.
