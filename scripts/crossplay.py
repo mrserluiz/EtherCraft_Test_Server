@@ -9,6 +9,7 @@ import sys
 import tempfile
 import time
 import urllib.request
+import urllib.error
 from pathlib import Path
 from urllib.parse import urlparse
 import yaml
@@ -65,13 +66,33 @@ def jar(url, sha, dest):
 
 
 def plugin(project, version, build, dest):
-    base = f'https://download.geysermc.org/v2/projects/{project}/versions/{version}/builds/{build}'
-    data = json_get(base)
-    if data.get('build') != build:
-        raise RuntimeError('Build de plugin divergente')
-    sha = data['downloads']['spigot']['sha256']
-    jar(base + '/downloads/spigot', sha, dest)
-    note(f'{project} build #{build}: SHA-256 oficial verificado ({sha}).')
+    # Resolve the exact build from the published version rather than assuming the source version equals the release label.
+    root = f'https://download.geysermc.org/v2/projects/{project}'
+    candidates = [version, 'latest']
+    try:
+        variants = json_get(root).get('versions', [])
+        candidates += [v for v in variants[-6:] if isinstance(v, str)]
+    except Exception:
+        pass
+    for candidate in dict.fromkeys(candidates):
+        base = f'{root}/versions/{candidate}/builds/{build}'
+        try:
+            data = json_get(base)
+        except urllib.error.HTTPError as error:
+            if error.code == 404:
+                continue
+            raise RuntimeError(f'{project} build #{build}: HTTP {error.code} nos metadados oficiais.') from None
+        if data.get('build') != build:
+            continue
+        downloads = data.get('downloads', {})
+        download = downloads.get('spigot')
+        if not download:
+            raise RuntimeError(f'{project} build #{build}: download Spigot ausente nos metadados.')
+        sha = download['sha256']
+        jar(base + '/downloads/spigot', sha, dest)
+        note(f'{project} build #{build}: SHA-256 oficial verificado ({sha}).')
+        return
+    raise RuntimeError(f'{project} build #{build}: não encontrada na API oficial.')
 
 
 def prep(server, mode):
@@ -273,5 +294,5 @@ if __name__ == '__main__':
         if isinstance(error, RuntimeError):
             note('FAIL: ' + str(error))
         else:
-            note('FAIL: etapa de preparação ou execução interrompida; consulte status do job.')
+            note('FAIL: ' + type(error).__name__ + ': ' + str(error) if sys.argv[1] == 'smoke' else 'FAIL: etapa de preparação ou execução interrompida; consulte status do job.')
         sys.exit(1)
