@@ -136,7 +136,7 @@ def prep(server, mode):
         try:
             given = yaml.safe_load(os.environ['TESTLAB_NETHERNET_CONFIG'])
             bedrock = given['bedrock']
-            allowed = {'address', 'port', 'transport', 'webrtc-port', 'clone-remote-port', 'signaling'}
+            allowed = {'address', 'port', 'transport', 'webrtc-port', 'clone-remote-port', 'signaling', 'advertise-addresses'}
             if set(bedrock) - allowed:
                 raise ValueError()
             signaling = bedrock['signaling']
@@ -238,6 +238,11 @@ def run(mode):
                 command(proc, f'whitelist add {java}')
                 command(proc, f'fwhitelist add "{bedrock}"')
                 if not wait_for(proc, lambda: verify_whitelist(server, java, bedrock), 60):
+                    try:
+                        entries = json.loads((server / 'whitelist.json').read_text())
+                        note(f'Whitelist: {len(entries)} perfil(is) registrado(s); esperado: dois.')
+                    except (OSError, ValueError):
+                        note('Whitelist não pôde ser lida.')
                     raise RuntimeError('Whitelist dos dois testadores não confirmada; túnel não aberto.')
                 note('Whitelist de Java e Bedrock verificada, autenticação online ativa.')
                 # The dedicated agent can only forward the two preconfigured game tunnels.
@@ -255,7 +260,13 @@ def run(mode):
                     raise RuntimeError('Sinalização NetherNet não confirmada.')
                 note('Agente iniciado e sinalização NetherNet registrada. Janela de QA: até 12 minutos; teste a conexão agora.')
                 end = time.monotonic() + 720
+                joined = set()
                 while time.monotonic() < end:
+                    log = readlog()
+                    for edition, name in [('Java', java), ('Bedrock', '.' + bedrock.replace(' ', '_'))]:
+                        if edition not in joined and re.search(r'(?m)(?:^|\s)' + re.escape(name) + r' joined the game', log, re.I):
+                            joined.add(edition)
+                            note(f'{edition}: jogador autorizado entrou no mundo.')
                     if proc.poll() is not None or FATAL.search(readlog()):
                         raise RuntimeError('Sessão interrompida por falha do servidor.')
                     status = subprocess.run(['docker', 'inspect', '-f', '{{.State.Running}}', container], capture_output=True, text=True)
