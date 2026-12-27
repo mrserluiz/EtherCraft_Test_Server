@@ -6,9 +6,9 @@ Laboratório **temporário, isolado e automatizado** para testes do Paper Minecr
 
 ## Estado
 - v0.1.1: retomada do smoke test, com seleção de build, consulta automática ao serviço oficial PaperMC v3, verificação SHA-256 e encerramento validado.
-- Alvo inicial: Paper 26.4.1 #91 (Beta a confirmar pelo serviço de downloads). Java 25.
-- Controle de comparação: Paper 26.3 #278.
-- O status real depende de uma execução concluída em Actions. O smoke test não comprova compatibilidade com plugins ou clientes.
+- Alvo inicial: Paper 26.4.1 #91 (Beta confirmado pela API oficial), Java 25. **Smoke test aprovado em 27/12/2026.**
+- Controle de comparação: Paper 26.3 #278 (estável). **Smoke test aprovado em 27/12/2026.**
+- Resultados confirmados pelos logs de Actions: [26.4.1 #91](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52109162720) e [26.3 #278](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52109376979). O smoke test não comprova compatibilidade com plugins ou clientes. [Registro de homologação](docs/RESULTADOS.md).
 
 ## Uso
 1. Abra [Actions → EtherCraft TestLab — Paper smoke test](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/workflows/testlab.yml) → Run workflow.
