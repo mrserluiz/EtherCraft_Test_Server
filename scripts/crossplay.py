@@ -150,6 +150,9 @@ def prep(server, mode):
                 raise ValueError()
             if int(bedrock['port']) != 19132 or bedrock.get('transport') != 'nethernet':
                 raise ValueError()
+            # Geyser config v11+ stores advertised WebRTC candidates in signaling.
+            if 'advertise-addresses' in bedrock:
+                signaling.setdefault('advertise-addresses', bedrock.pop('advertise-addresses'))
             cfg['bedrock'].update(bedrock)
             cfg['bedrock']['address'] = '0.0.0.0'
             cfg['bedrock']['clone-remote-port'] = False
@@ -256,27 +259,69 @@ def run(mode):
                 if result.returncode:
                     raise RuntimeError('O agente Playit não iniciou.')
                 started_agent = True
-                if not wait_for(proc, lambda: 'Registered with the external signaling service' in readlog(), 60):
-                    raise RuntimeError('Sinalização NetherNet não confirmada.')
-                note('Agente iniciado e sinalização NetherNet registrada. Janela de QA: até 12 minutos; teste a conexão agora.')
+                # Official Playit guide: start Geyser after the agent is running.
+                # The first boot authenticated and populated both whitelist profiles.
+                # Restart with the verified whitelist already on disk; never disable it.
+                registered = re.compile(r'registered with (?:the )?external signaling service', re.I)
+                severe = re.compile(r'\bFATAL\]:|Failed to start the minecraft server|Exception in server tick loop', re.I)
+                if not wait_for(proc, lambda: registered.search(readlog()), 15):
+                    note('Reiniciando o mesmo mundo com a whitelist já gravada e o agente iniciado.')
+                    command(proc, 'stop')
+                    if proc.wait(timeout=60) != 0 or not verify_whitelist(server, java, bedrock):
+                        raise RuntimeError('Reinicio seguro não confirmado; túnel encerrado.')
+                    output.seek(0)
+                    output.truncate()
+                    proc = subprocess.Popen(
+                        ['java', '-Xms512M', '-Xmx3G', '-jar', 'paper.jar', '--nogui'],
+                        cwd=server, stdin=subprocess.PIPE, stdout=output, stderr=subprocess.STDOUT,
+                        text=True, env=CLEAN_ENV,
+                    )
+                    if not wait_for(proc, lambda: READY.search(readlog()) and GEYSER_READY.search(readlog()), 180):
+                        raise RuntimeError('Paper/Geyser não confirmaram reinício.')
+                    if severe.search(readlog()) or not verify_whitelist(server, java, bedrock):
+                        raise RuntimeError('Whitelist ou estado do servidor não confirmado após reinício.')
+                # Confirm effective mode without exposing config values or credentials.
+                try:
+                    effective = yaml.safe_load((server/'plugins'/'Geyser-Spigot'/'config.yml').read_text())
+                    effective_nxs = effective['bedrock']['signaling']
+                    intended = yaml.safe_load(os.environ['TESTLAB_NETHERNET_CONFIG'])['bedrock']['signaling']
+                    same = (effective_nxs['mode'] == 'nxs' and
+                            effective_nxs['nxs']['token'] == intended['nxs']['token'] and
+                            effective_nxs['nxs']['endpoint'] == intended['nxs']['endpoint'])
+                    note('Configuração NXS efetiva: ' + ('confirmada.' if same else 'divergente; Bedrock não confirmado.'))
+                except Exception:
+                    note('Configuração NXS efetiva: não foi possível verificar.')
                 end = time.monotonic() + 720
                 joined = set()
+                nxs_ok = False
+                diagnostic_sent = False
+                note('Janela de QA: até 12 minutos. Java pronto; Bedrock depende da sinalização e do login.')
                 while time.monotonic() < end:
                     log = readlog()
+                    if not nxs_ok and registered.search(log):
+                        nxs_ok = True
+                        note('Sinalização NetherNet externa confirmada; teste Bedrock.')
+                    if not nxs_ok and not diagnostic_sent and time.monotonic() >= end - 660:
+                        diagnostic_sent = True
+                        # Public report uses fixed categories only, never raw log lines.
+                        nxs_lines = [line for line in log.splitlines() if re.search(r'nethernet|signaling|\bnxs\b|webrtc', line, re.I)]
+                        categories = [kind for kind in ('UnknownHostException','ConnectException','SSLHandshakeException','TimeoutException','SocketTimeoutException','IllegalArgumentException','IOException') if kind in log]
+                        note('NetherNet: registro ainda não confirmado; ' + str(len(nxs_lines)) + ' mensagens relacionadas; categorias: ' + (', '.join(categories) if categories else 'nenhuma exceção reconhecida') + '.')
                     for edition, name in [('Java', java), ('Bedrock', '.' + bedrock.replace(' ', '_'))]:
                         if edition not in joined and re.search(r'(?m)(?:^|\s)' + re.escape(name) + r' joined the game', log, re.I):
                             joined.add(edition)
                             note(f'{edition}: jogador autorizado entrou no mundo.')
-                    if proc.poll() is not None or FATAL.search(readlog()):
+                    if proc.poll() is not None or severe.search(log) or not verify_whitelist(server, java, bedrock):
                         raise RuntimeError('Sessão interrompida por falha do servidor.')
                     status = subprocess.run(['docker', 'inspect', '-f', '{{.State.Running}}', container], capture_output=True, text=True)
                     if status.returncode or status.stdout.strip() != 'true':
                         raise RuntimeError('Agente Playit encerrou.')
                     time.sleep(5)
+                note('Resultado da sessão: Java ' + ('login confirmado' if 'Java' in joined else 'login não observado') + '; Bedrock ' + ('login confirmado' if 'Bedrock' in joined else 'login não observado') + '; sinalização NXS ' + ('confirmada' if nxs_ok else 'não confirmada') + '.')
             else:
                 note('TCP Java 25565 e sinalização NetherNet TCP 19132 confirmados. UDP/WebRTC e login Bedrock NÃO testados; sem túnel público.')
             command(proc, 'stop')
-            if proc.wait(timeout=60) != 0 or 'Stopping server' not in readlog() or FATAL.search(readlog()):
+            if proc.wait(timeout=60) != 0 or 'Stopping server' not in readlog() or (mode == 'smoke' and FATAL.search(readlog())) or (mode == 'session' and severe.search(readlog())):
                 raise RuntimeError('Encerramento com erro.')
             note('PASS: teste de inicialização e encerramento limpo. Login e conectividade dos clientes dependem de teste manual.')
     finally:
