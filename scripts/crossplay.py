@@ -207,6 +207,12 @@ def run(mode):
     REPORT.write_text('EtherCraft TestLab v0.2 — Crossplay QA\n', encoding='utf-8')
     LOG.write_text('', encoding='utf-8')
     testers = session_credentials() if mode == 'session' else None
+    session_minutes = 12
+    if mode == 'session':
+        configured = os.environ.get('TESTLAB_SESSION_MINUTES', '12')
+        if configured not in ('12', '30'):
+            raise RuntimeError('Duração inválida: selecione 12 ou 30 minutos.')
+        session_minutes = int(configured)
     server = Path(tempfile.mkdtemp(prefix='crossplay-', dir=OUT))
     proc = None
     container = 'ethercraft-testlab-agent'
@@ -291,17 +297,17 @@ def run(mode):
                     note('Configuração NXS efetiva: ' + ('confirmada.' if same else 'divergente; Bedrock não confirmado.'))
                 except Exception:
                     note('Configuração NXS efetiva: não foi possível verificar.')
-                end = time.monotonic() + 720
+                end = time.monotonic() + session_minutes * 60
                 joined = set()
                 nxs_ok = False
                 diagnostic_sent = False
-                note('Janela de QA: até 12 minutos. Java pronto; Bedrock depende da sinalização e do login.')
+                note(f'Janela de QA: até {session_minutes} minutos. Java pronto; Bedrock depende da sinalização e do login.')
                 while time.monotonic() < end:
                     log = readlog()
                     if not nxs_ok and registered.search(log):
                         nxs_ok = True
                         note('Sinalização NetherNet externa confirmada; teste Bedrock.')
-                    if not nxs_ok and not diagnostic_sent and time.monotonic() >= end - 660:
+                    if not nxs_ok and not diagnostic_sent and time.monotonic() >= end - session_minutes * 60 + 60:
                         diagnostic_sent = True
                         # Public report uses fixed categories only, never raw log lines.
                         nxs_lines = [line for line in log.splitlines() if re.search(r'nethernet|signaling|\bnxs\b|webrtc', line, re.I)]
