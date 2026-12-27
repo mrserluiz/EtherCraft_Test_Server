@@ -24,7 +24,8 @@ UA = 'EtherCraft-TestLab/0.2 (https://github.com/mrserluiz/EtherCraft_Test_Serve
 PAPER_SHA = 'c96f71504de828fc0faa5999668722d7b9c895959880eb29661a35916200ca8f'
 IMAGE = 'ghcr.io/playit-cloud/playit-agent@sha256:aa410c5bc0df8228d32c41adcd20572e9702ba08fcabf55b40aeafac5c1d0958'
 SECRETS = ('PLAYIT_AGENT_SECRET', 'TESTLAB_NETHERNET_CONFIG', 'TESTLAB_JAVA_PLAYER', 'TESTLAB_BEDROCK_PLAYER')
-READY = re.compile(r'\bDone \([0-9.,]+s\)!')
+READY = re.compile(r'\bDone \([0-9.,]+s\)! For help')
+GEYSER_READY = re.compile(r'\[Geyser-Spigot\].*Done \([0-9.,]+s\)!')
 FATAL = re.compile(r'\b(?:ERROR|FATAL)\]:|Failed to start the minecraft server|Exception in server tick loop', re.I)
 CLEAN_ENV = {key: value for key, value in os.environ.items() if key not in SECRETS}
 
@@ -120,10 +121,10 @@ def prep(server, mode):
     # Version 12 config schema of the pinned Geyser build.
     cfg = {
         'config-version': 12,
-        'bedrock': {'address': '127.0.0.1', 'port': 19132, 'transport': 'nethernet',
+        'bedrock': {'address': '0.0.0.0', 'port': 19132, 'transport': 'nethernet',
                     'webrtc-port': 0, 'clone-remote-port': False,
                     'signaling': {'mode': 'builtin', 'stun-discovery': False,
-                                  'advertise-addresses': ['127.0.0.1:19132']}},
+                                  'advertise-addresses': []}},
         'java': {'auth-type': 'floodgate'},
         'log-player-ip-addresses': False,
         'saved-user-logins': [],
@@ -215,7 +216,7 @@ def run(mode):
                 cwd=server, stdin=subprocess.PIPE, stdout=output, stderr=subprocess.STDOUT,
                 text=True, env=CLEAN_ENV,
             )
-            if not wait_for(proc, lambda: READY.search(readlog()), 300):
+            if not wait_for(proc, lambda: READY.search(readlog()) and GEYSER_READY.search(readlog()), 300):
                 raise RuntimeError('Paper não confirmou inicialização.')
             log = readlog()
             if FATAL.search(log) or not re.search(r'Enabling Floodgate', log, re.I) or not re.search(r'Enabling Geyser-Spigot', log, re.I):
@@ -228,6 +229,8 @@ def run(mode):
             # In external NXS mode the Bedrock TCP signaling lives at Playit, not locally.
             if mode == 'smoke':
                 if not wait_for(proc, listener, 45):
+                    note('Diagnóstico ss (runner efêmero, sem túnel):')
+                    note(subprocess.run(['ss','-H','-lntu'], capture_output=True, text=True, check=True).stdout[:4000])
                     raise RuntimeError('Portas locais TCP e UDP NetherNet não confirmadas.')
             note('Paper, Geyser e Floodgate: inicialização confirmada.')
             if mode == 'session':
