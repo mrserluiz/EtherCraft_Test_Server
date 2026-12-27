@@ -15,7 +15,7 @@ As duas builds GeyserMC são selecionadas pelo número e versão e têm seus has
 
 ## Primeiro valide o modo smoke
 
-Actions → [EtherCraft TestLab — Crossplay QA](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/workflows/crossplay.yml) → Run workflow → smoke. Este modo não usa segredos nem abre túneis. Verifique inicialização dos plugins, as portas TCP e UDP locais do Geyser e encerramento limpo.
+Actions → [EtherCraft TestLab — Crossplay QA](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/workflows/crossplay.yml) → Run workflow → smoke. Este modo não usa segredos nem abre túneis. O smoke local também roda após alterações de código do pipeline em `main`; a sessão interativa permanece exclusivamente manual. Verifique a inicialização dos plugins, listeners TCP Java 25565 e sinalização NetherNet 19132, e encerramento limpo. Este teste NÃO comprova UDP/WebRTC, sinalização externa, login ou jogabilidade. A execução [52111418889](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52111418889) confirmou os listeners TCP, mas não havia UDP fixo em 19132; o critério de smoke anterior falhou por essa razão. Um aviso de inicialização do Brigadier também merece teste de sugestões de comandos no cliente.
 
 ## Configure o Playit (somente conta do proprietário)
 
@@ -35,7 +35,7 @@ Actions → Crossplay QA → Run workflow → session (branch main).
 
 O laboratório inicia mundo novo, modo criativo e pacífico, com online-mode e whitelist obrigatórios. Geyser usa Floodgate e mantém o prefixo padrão. O agente Playit só inicia depois de a whitelist conter exatamente os dois perfis autenticados. Caso a consulta de um perfil não funcione, o workflow falha fechado. Nenhuma autenticação é desativada e nenhum operador é criado.
 
-O console e o mundo da sessão interativa não são publicados; apenas o resumo não sensível. O runner encerra servidor e agente no prazo, deixando os endereços reservados no painel Playit. O endereço fica offline enquanto o runner estiver desligado. Nenhuma confirmação de login é inferida até o usuário conectar.
+O console e o mundo da sessão interativa não são publicados; apenas o resumo não sensível. O runner encerra servidor e agente no prazo. Os endereços atribuídos pelo Playit podem ser reutilizados enquanto os respectivos túneis existirem e permanecerem válidos na conta. O endereço fica offline enquanto o runner estiver desligado. Nenhuma confirmação de login é inferida até o usuário conectar.
 
 ## Referências oficiais
 - https://playit.gg/support/use-geyser-with-playit/
