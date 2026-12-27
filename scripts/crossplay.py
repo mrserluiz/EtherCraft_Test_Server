@@ -221,17 +221,17 @@ def run(mode):
             log = readlog()
             if FATAL.search(log) or not re.search(r'Enabling Floodgate', log, re.I) or not re.search(r'Enabling Geyser-Spigot', log, re.I):
                 raise RuntimeError('Falha de inicialização de plugin; verificar console isolado.')
-            # Both plugin startup markers and the Bedrock port must be present.
+            # Startup smoke checks actual TCP listeners. NetherNet WebRTC/UDP
+            # connectivity is a separate end-to-end test, not inferred from boot.
             def listener():
-                ports = subprocess.run(['ss', '-H', '-lntu'], capture_output=True, text=True, check=True).stdout
-                return bool(re.search(r'^tcp\s+.*:19132\s', ports, re.M) and
-                            re.search(r'^udp\s+.*:19132\s', ports, re.M))
+                ports = subprocess.run(['ss', '-H', '-lnt'], capture_output=True, text=True, check=True).stdout
+                return bool(re.search(r':25565\s', ports) and re.search(r':19132\s', ports))
             # In external NXS mode the Bedrock TCP signaling lives at Playit, not locally.
             if mode == 'smoke':
-                if not wait_for(proc, listener, 45):
-                    note('Diagnóstico ss (runner efêmero, sem túnel):')
-                    note(subprocess.run(['ss','-H','-lntu'], capture_output=True, text=True, check=True).stdout[:4000])
-                    raise RuntimeError('Portas locais TCP e UDP NetherNet não confirmadas.')
+                if not wait_for(proc, listener, 15):
+                    raise RuntimeError('Listeners TCP Java e sinalização NetherNet local não confirmados.')
+                if 'Failed to initialize Brigadier support' in log:
+                    note('WARN: suporte Brigadier não inicializado; sugestões de comandos podem ser limitadas.')
             note('Paper, Geyser e Floodgate: inicialização confirmada.')
             if mode == 'session':
                 java, bedrock = testers
@@ -263,11 +263,11 @@ def run(mode):
                         raise RuntimeError('Agente Playit encerrou.')
                     time.sleep(5)
             else:
-                note('TCP/UDP local 19132 confirmados, nenhuma conexão pública configurada.')
+                note('TCP Java 25565 e sinalização NetherNet TCP 19132 confirmados. UDP/WebRTC e login Bedrock NÃO testados; sem túnel público.')
             command(proc, 'stop')
             if proc.wait(timeout=60) != 0 or 'Stopping server' not in readlog() or FATAL.search(readlog()):
                 raise RuntimeError('Encerramento com erro.')
-            note('PASS: inicialização e encerramento limpo. Login de clientes depende de teste manual.')
+            note('PASS: teste de inicialização e encerramento limpo. Login e conectividade dos clientes dependem de teste manual.')
     finally:
         if started_agent:
             subprocess.run(['docker','rm','-f',container], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20)
