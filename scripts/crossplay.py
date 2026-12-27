@@ -150,9 +150,11 @@ def prep(server, mode):
                 raise ValueError()
             if int(bedrock['port']) != 19132 or bedrock.get('transport') != 'nethernet':
                 raise ValueError()
-            # Geyser config v11+ stores advertised WebRTC candidates in signaling.
-            if 'advertise-addresses' in bedrock:
-                signaling.setdefault('advertise-addresses', bedrock.pop('advertise-addresses'))
+            # Playit marks advertise-addresses optional/ignored by its NXS service.
+            # Isolate external registration from manual ICE candidates during this QA.
+            bedrock.pop('advertise-addresses', None)
+            signaling['advertise-addresses'] = []
+            cfg['advanced'] = {'bedrock': {'nethernet-debug': True}}
             cfg['bedrock'].update(bedrock)
             cfg['bedrock']['address'] = '0.0.0.0'
             cfg['bedrock']['clone-remote-port'] = False
@@ -309,10 +311,29 @@ def run(mode):
                         note('Sinalização NetherNet externa confirmada; teste Bedrock.')
                     if not nxs_ok and not diagnostic_sent and time.monotonic() >= end - session_minutes * 60 + 60:
                         diagnostic_sent = True
-                        # Public report uses fixed categories only, never raw log lines.
+                        # Public report uses fixed labels and Java class names only.
+                        # Do not emit raw console lines, payloads, tokens, IPs, or player data.
                         nxs_lines = [line for line in log.splitlines() if re.search(r'nethernet|signaling|\bnxs\b|webrtc', line, re.I)]
-                        categories = [kind for kind in ('UnknownHostException','ConnectException','SSLHandshakeException','TimeoutException','SocketTimeoutException','IllegalArgumentException','IOException') if kind in log]
-                        note('NetherNet: registro ainda não confirmado; ' + str(len(nxs_lines)) + ' mensagens relacionadas; categorias: ' + (', '.join(categories) if categories else 'nenhuma exceção reconhecida') + '.')
+                        nxs_text = '\n'.join(nxs_lines)
+                        reasons = [
+                            ('registro recusado', r'cannot register|could not register|failed to register'),
+                            ('início NXS falhou', r'could not start the external signaling|failed to start.*signaling'),
+                            ('leitura remota falhou', r'cannot read the server status'),
+                            ('atualização remota falhou', r'cannot update the signaling service'),
+                            ('credencial recusada', r'\bunauthori[sz]ed\b|\bforbidden\b|(?:http|status)\s*[:=]?\s*(?:401|403)\b'),
+                            ('serviço não encontrado', r'(?:http|status)\s*[:=]?\s*404\b'),
+                            ('erro de serviço', r'(?:http|status)\s*[:=]?\s*5\d\d\b'),
+                            ('cabeçalho inválido', r'restricted header|invalid header|invalid.*header value'),
+                            ('URI inválida', r'invalid uri|illegal character in|uri with undefined scheme'),
+                            ('UDP ICE não vinculado', r'failed to register pending ice udp|failed to bind|address already in use'),
+                            ('tempo limite', r'timed out|timeout'),
+                        ]
+                        recognized = [label for label, pattern in reasons if re.search(pattern, nxs_text, re.I)]
+                        categories = [kind for kind in ('UnknownHostException','ConnectException','SSLHandshakeException','TimeoutException','SocketTimeoutException','IllegalArgumentException','IOException') if kind in nxs_text]
+                        note('NetherNet: registro não confirmado; ' + str(len(nxs_lines)) + ' mensagens; categorias NXS: ' + (', '.join(categories) if categories else 'nenhuma identificada') + '; etapas: ' + (', '.join(recognized) if recognized else 'não identificadas') + '.')
+                        frames = list(dict.fromkeys(re.findall(r'\bat ((?:org\.geysermc|org\.cloudburstmc|java\.net|jdk\.internal\.net)\.[A-Za-z0-9_.$]+)\(', log)))[:12]
+                        if frames:
+                            note('NetherNet: classes/métodos de diagnóstico (sem parâmetros): ' + ', '.join(frames) + '.')
                     for edition, name in [('Java', java), ('Bedrock', '.' + bedrock.replace(' ', '_'))]:
                         if edition not in joined and re.search(r'(?m)(?:^|\s)' + re.escape(name) + r' joined the game', log, re.I):
                             joined.add(edition)
