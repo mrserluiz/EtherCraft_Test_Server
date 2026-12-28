@@ -49,6 +49,18 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "9.7.1"
+      - name: Apply minimal Geyser material API compatibility probe in disposable checkout
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("terra-source/terra2-engine/platforms/bukkit/common/src/main/java/com/dfsek/terra/bukkit/bedrock/BedrockPreviewBridge.java")
+          s=p.read_text()
+          old='call(materialBuilder,"ambientOcclusion",true);'
+          new='try { call(materialBuilder,"ambientOcclusionExponent",1.0f); } catch(NoSuchMethodException oldApi) { call(materialBuilder,"ambientOcclusion",true); }'
+          assert s.count(old)==1
+          p.write_text(s.replace(old,new))
+          print("API compatibility probe: new exponent 1.0, legacy true only if method absent.")
+          PY
       - name: Rebuild native engine and run unit tests
         working-directory: terra-source/terra2-engine
         run: gradle --no-daemon --stacktrace :platforms:bukkit:build :common:implementation:terra2-core:test :common:implementation:vanilla-adapter:test :platforms:bukkit:common:test :platforms:bukkit:nms:test :common:implementation:base:test
@@ -92,7 +104,7 @@ jobs:
           set +e
           mkdir -p ../../test-output
           report=../../test-output/terra2-results.txt
-          echo 'Public pinned source, synthetic worlds, Paper 26.3 #278, official Geyser #1358; NO real account or production data.' > "$report"
+          echo 'Public pinned source plus disposable material API probe, synthetic worlds, Paper 26.3 #278, official Geyser #1358; NO real account or production data.' > "$report"
           failure=0
           for name in native biome aether official-geyser; do
             echo "Running $name"
