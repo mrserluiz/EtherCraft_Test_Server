@@ -1,0 +1,52 @@
+name: TestLab - 26.4.1 component isolation controls
+on:
+  push:
+    branches: [compat-lab-20261228]
+    paths: [".github/workflows/compat-264-isolation.yml"]
+permissions:
+  contents: read
+jobs:
+  control:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [structures-worldedit, utility-without-rollback, enchant-without-craftengine, packets-only, mining-only]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Run component controls
+        run: |
+          python3 - "${{ matrix.profile }}" <<'PY'
+          import importlib.util, sys
+          from pathlib import Path
+          spec=importlib.util.spec_from_file_location("matrix",Path("scripts/compat-264-matrix.py"))
+          m=importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(m)
+          m.CANDIDATES["WorldEdit"]=("worldedit","7.4.7-beta-01","zKJ4fmA9")
+          m.PROFILES["structures-worldedit"]=(["WorldEdit",*m.PROFILES["structures-models"][0]],False)
+          m.PROFILES["utility-without-rollback"]=([n for n in m.PROFILES["utility"][0] if n!="InventoryRollbackPlus"],False)
+          m.PROFILES["enchant-without-craftengine"]=([n for n in m.PROFILES["enchant-craft"][0] if n!="CraftEngine"],False)
+          m.PROFILES["packets-only"]=(["packetevents","ViaVersion"],False)
+          m.PROFILES["mining-only"]=(["VeinMiner","VeinMinerEnchantment","NBTAPI"],False)
+          raise SystemExit(m.main())
+          PY
+      - name: Report
+        if: always()
+        run: |
+          if [ -f test-output/compat-report.txt ]; then cat test-output/compat-report.txt >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: isolation264-${{ matrix.profile }}
+          path: |
+            test-output/compat-report.txt
+            test-output/compat-diagnostics.txt
+          retention-days: 3
+          if-no-files-found: warn
