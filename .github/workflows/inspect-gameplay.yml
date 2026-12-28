@@ -1,0 +1,28 @@
+name: TestLab — inspect synthetic client diagnostics
+on:
+  push:
+    branches: [compat-lab-20261228]
+    paths:
+      - ".github/workflows/inspect-gameplay.yml"
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Download previous synthetic client results
+        uses: actions/download-artifact@v5
+        with:
+          run-id: 52228833812
+          github-token: ${{ github.token }}
+          pattern: gameplay-*
+          path: diagnostics
+      - name: Print relevant fixture messages
+        run: |
+          for f in diagnostics/*/gameplay-diagnostics.txt; do
+            [ -f "$f" ] || continue
+            echo "== $f =="
+            grep -Ei 'LabOwner|LabVisitor|LabBedrock|lost connection|disconnect|kicked|movement|protocol|ERROR|Exception|WARN' "$f" | grep -Evi 'password|token|credential|secret|private.key|authorization|api.key|bearer|device.code' | tail -80 || true
+          done
