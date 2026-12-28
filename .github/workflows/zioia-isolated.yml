@@ -1,0 +1,112 @@
+name: TestLab — ZioIA isolated source validation
+on:
+  push:
+    branches: [compat-lab-20261228]
+    paths:
+      - ".github/workflows/zioia-isolated.yml"
+permissions:
+  contents: read
+concurrency:
+  group: isolated-zioia
+  cancel-in-progress: false
+jobs:
+  zioia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Checkout exact public source commit
+        uses: actions/checkout@v5
+        with:
+          repository: mrserluiz/Zio.Bot-DSEth
+          ref: 88b8a52dbca1237eb1bfeef75cfeefc06624673e
+          path: zio-source
+          persist-credentials: false
+      - name: Screen source before building
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          for p in Path("zio-source/zioia").rglob("*"):
+              if not p.is_file(): continue
+              if p.suffix in (".jar",".class"):
+                  raise SystemExit("Unexpected precompiled executable in source")
+              if p.suffix in (".java",".xml",".yml",".yaml",".properties") and re.search(rb"com[./]thiccindustries[./]debugger",p.read_bytes(),re.I):
+                  raise SystemExit("Known malicious component in source")
+          print("Scoped static screen passed; not a security guarantee.")
+          PY
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Build and unit test ZioIA
+        working-directory: zio-source/zioia
+        run: mvn -B --no-transfer-progress clean package
+      - name: Run rebuilt ZioIA with no network interface except loopback
+        run: |
+          python3 - <<'PY'
+          import getpass, hashlib, importlib.util, os, re, shutil, subprocess, tempfile, time
+          from pathlib import Path
+          spec=importlib.util.spec_from_file_location("stack","scripts/stable-stack.py")
+          stack=importlib.util.module_from_spec(spec);spec.loader.exec_module(stack)
+          base=stack.base
+          out=Path("test-output").resolve();out.mkdir(exist_ok=True)
+          report=out/"zioia-report.txt";report.write_text("ZioIA pinned public source; no real credentials or services; synthetic world only.\n")
+          own=Path("zio-source/zioia/target/zioia-0.5.7.1-TEST.jar").resolve()
+          stack.strict_scan(own)
+          base.note(report,"New ZioIA SHA-256="+hashlib.sha256(own.read_bytes()).hexdigest())
+          with tempfile.TemporaryDirectory(prefix="zioia-isolated-") as tmp:
+              server=Path(tmp);(server/"plugins").mkdir()
+              base.paper(server,"26.3",278,report)
+              base.prepare(server,(),False)
+              # Warm the official Paper launcher/libraries with no custom
+              # plugins at all, before the network-isolated second boot.
+              base.run(server,report,out/"warm-console.log",(),False)
+              dest=server/"plugins/ZioIA.jar";shutil.copyfile(own,dest)
+              cfg=server/"plugins/ZioIA/config.yml";cfg.parent.mkdir()
+              cfg.write_text("site:\n  primary-url: 'http://127.0.0.1:9'\n  fallback-url: 'http://127.0.0.1:9'\n  fallback-enabled: false\nmemory:\n  persist: false\nrescue:\n  enabled: false\n  zone-reviewed: false\nevents:\n  debug-enabled: false\n")
+              java=shutil.which("java");assert java
+              # Fail closed: only spawn the plugin JVM AFTER unshare creates
+              # a separate network namespace containing loopback alone.
+              gate='set -eu; ip link set lo up; test "$(ip -o link show | wc -l)" -eq 1; test -z "$(ip route show)"; echo TESTLAB_NETWORK_ISOLATED; exec runuser -u "$1" -- env -i PATH="$2" HOME="$3" "$4" -Xms512M -Xmx3G -jar paper.jar --nogui'
+              command=["sudo","-n","unshare","--net","--","sh","-c",gate,"zio-fixture",getpass.getuser(),os.environ["PATH"],str(server),java]
+              path=out/"zioia-console.log"
+              with path.open("wb") as f:
+                  p=subprocess.Popen(command,cwd=server,stdin=subprocess.PIPE,stdout=f,stderr=subprocess.STDOUT,text=True)
+                  try:
+                      log=lambda:path.read_text(errors="replace")
+                      deadline=time.monotonic()+300
+                      while time.monotonic()<deadline and p.poll() is None and not base.READY.search(log()):time.sleep(1)
+                      assert "TESTLAB_NETWORK_ISOLATED" in log(),"Network isolation was not verified"
+                      assert base.READY.search(log()),"ZioIA Paper fixture did not start"
+                      time.sleep(8)
+                      p.stdin.write("zioai status\n");p.stdin.flush();time.sleep(5)
+                      initial=log()
+                      assert re.search(r"ZioIA:.*ativa=",initial),"ZioIA status command not handled"
+                      problems=base.check_output(initial,("ZioIA",),False)
+                      if problems:raise RuntimeError("; ".join(problems))
+                      base.note(report,"PASS: ZioIA startup and console status in no-external-network namespace.")
+                      p.stdin.write("stop\n");p.stdin.flush();assert p.wait(timeout=90)==0,"Unclean shutdown"
+                      base.note(report,"PASS: clean stop; identity, events, delivery, Firebase and actual model inference were not tested against production.")
+                  finally:
+                      if p.poll() is None:
+                          p.terminate()
+                          try:p.wait(timeout=15)
+                          except subprocess.TimeoutExpired:p.kill();p.wait(timeout=10)
+                  PY
+      - name: Show filtered synthetic diagnostic markers
+        if: always()
+        run: |
+          if [ -f test-output/zioia-report.txt ]; then cat test-output/zioia-report.txt >> "$GITHUB_STEP_SUMMARY"; fi
+          if [ -f test-output/zioia-console.log ]; then grep -E 'TESTLAB_NETWORK_ISOLATED|Enabling ZioIA|Disabling ZioIA|ZioIA:|ERROR|Exception' test-output/zioia-console.log | grep -Evi 'password|token|credential|secret|private.key|authorization|api.key|bearer|device.code' | tail -40 > test-output/zioia-filtered.txt || true; cat test-output/zioia-filtered.txt; fi
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: zioia-isolated-results
+          path: |
+            test-output/zioia-report.txt
+            test-output/zioia-filtered.txt
+          retention-days: 3
+          if-no-files-found: warn
