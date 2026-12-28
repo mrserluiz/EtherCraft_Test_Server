@@ -85,10 +85,25 @@ jobs:
                       p.stdin.write("zioai status\n");p.stdin.flush();time.sleep(5)
                       initial=log()
                       assert re.search(r"ZioIA:.*ativa=",initial),"ZioIA status command not handled"
-                      problems=base.check_output(initial,("ZioIA",),False)
+                      # The prior isolated run correctly blocked external DNS.
+                      # Recognize ONLY the three specific Paper update-check
+                      # errors, and only with both independent isolation proof
+                      # and its confirmed DNS exception. All plugin, protocol,
+                      # tick-loop and other errors remain fatal.
+                      def audited_log(raw):
+                          if "TESTLAB_NETWORK_ISOLATED" not in raw or "UnknownHostException: fill.papermc.io" not in raw:
+                              return raw
+                          expected=re.compile(r"^\[[0-9:]+ ERROR\]: (?:\[PaperVersionFetcher\] Error while parsing version(?: list)?|\*\*\* Error obtaining version information! Cannot fetch version info \*\*\*)$")
+                          removed=[ln for ln in raw.splitlines() if expected.fullmatch(ln)]
+                          if removed:
+                              base.note(report,"Expected network-isolation-only Paper update check errors: "+str(len(removed)))
+                          return "\n".join(ln for ln in raw.splitlines() if not expected.fullmatch(ln))
+                      problems=base.check_output(audited_log(initial),("ZioIA",),False)
                       if problems:raise RuntimeError("; ".join(problems))
-                      base.note(report,"PASS: ZioIA startup and console status in no-external-network namespace.")
+                      assert re.search(r"ZioIA:.*ativa=false",initial),"local inference unexpectedly activated"
+                      base.note(report,"PASS: ZioIA startup and console status in no-external-network namespace; model intentionally off.")
                       p.stdin.write("stop\n");p.stdin.flush();assert p.wait(timeout=90)==0,"Unclean shutdown"
+                      assert "Stopping server" in log() and not base.ERROR.search(audited_log(log())),"Unexpected complete-log error"
                       base.note(report,"PASS: clean stop; identity, events, delivery, Firebase and actual model inference were not tested against production.")
                   finally:
                       if p.poll() is None:
