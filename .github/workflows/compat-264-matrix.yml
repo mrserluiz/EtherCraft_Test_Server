@@ -1,0 +1,44 @@
+name: TestLab - 26.4.1 candidate matrix
+on:
+  push:
+    branches: [compat-lab-20261228]
+    paths:
+      - ".github/workflows/compat-264-matrix.yml"
+      - "scripts/compat-264-matrix.py"
+permissions:
+  contents: read
+concurrency:
+  group: isolated-264-matrix
+  cancel-in-progress: false
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 13
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        profile: [native-via, craftengine, geyser, protocol, claims-worlds, auth-library, structures-models, enchant-craft, jukebox-crossplay, utility, building-mining, skript-release]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Isolated public binary and dependency checks
+        run: python3 scripts/compat-264-matrix.py "${{ matrix.profile }}"
+      - name: Report
+        if: always()
+        run: |
+          if [ -f test-output/compat-report.txt ]; then cat test-output/compat-report.txt >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: compat264-${{ matrix.profile }}
+          path: |
+            test-output/compat-report.txt
+            test-output/compat-diagnostics.txt
+          retention-days: 3
+          if-no-files-found: warn
