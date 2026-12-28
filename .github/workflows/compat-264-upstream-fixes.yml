@@ -31,6 +31,7 @@ jobs:
           repository: SkriptLang/Skript
           ref: 72c740067ca37fce2f975a3f3be0ebc182911660
           path: upstream-skript
+          submodules: recursive
           persist-credentials: false
       - uses: actions/checkout@v4
         if: matrix.profile == 'bk-transport-fixed'
@@ -72,11 +73,22 @@ jobs:
       - name: Compile exact official Skript PR
         if: matrix.profile == 'skript-addons-fixed'
         working-directory: upstream-skript
-        run: gradle --no-daemon jar
+        run: gradle --no-daemon --stacktrace jar
       - name: Compile official BKCommonLib compatibility commit
         if: matrix.profile == 'bk-transport-fixed'
         working-directory: upstream-bk
-        run: gradle --no-daemon shadowJar
+        run: |
+          cat > "$RUNNER_TEMP/mojang-repository.init.gradle" <<'GRADLE'
+          allprojects {
+              repositories {
+                  maven {
+                      url = uri("https://libraries.minecraft.net/")
+                      content { includeGroup("com.mojang") }
+                  }
+              }
+          }
+          GRADLE
+          gradle --no-daemon --stacktrace -I "$RUNNER_TEMP/mojang-repository.init.gradle" shadowJar
       - name: Execute synthetic comparison
         env:
           TARGET_MC: ${{ matrix.mc }}
