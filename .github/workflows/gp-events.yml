@@ -1,0 +1,48 @@
+name: TestLab — GriefPrevention server event authorization
+on:
+  push:
+    branches: [compat-lab-20261228]
+    paths:
+      - ".github/workflows/gp-events.yml"
+      - "scripts/gp-probe/**"
+      - "scripts/gp-probe.py"
+permissions:
+  contents: read
+jobs:
+  authorization:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [273, 278]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install exact public client library
+        run: |
+          npm install --prefix "$RUNNER_TEMP/gp-client" --ignore-scripts --no-audit --no-fund --save-exact mineflayer@4.32.0
+          sha256sum "$RUNNER_TEMP/gp-client/package-lock.json"
+          echo "NODE_PATH=$RUNNER_TEMP/gp-client/node_modules" >> "$GITHUB_ENV"
+      - name: Run isolated permission fixture
+        run: python3 scripts/gp-probe.py "${{ matrix.build }}"
+      - name: Report synthetic markers
+        if: always()
+        run: |
+          if [ -f test-output/gp-probe.txt ]; then cat test-output/gp-probe.txt >> "$GITHUB_STEP_SUMMARY"; fi
+          if [ -f test-output/gp-probe.log ]; then grep -Ei 'GP_PROBE_|ERROR|Exception|lost connection' test-output/gp-probe.log | grep -Evi 'password|token|credential|secret|private.key|authorization|api.key|bearer|device.code' | tail -50 || true; fi
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: gp-events-${{ matrix.build }}
+          path: test-output/gp-probe.txt
+          retention-days: 3
+          if-no-files-found: warn

@@ -1,0 +1,5 @@
+name: ProtectionProbe
+version: 1.0.0
+main: lab.ethercraft.ProtectionProbe
+api-version: '26.3'
+depend: [GriefPrevention]
