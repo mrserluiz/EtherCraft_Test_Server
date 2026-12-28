@@ -1,0 +1,55 @@
+name: TestLab — stable expanded compatibility
+on:
+  push:
+    branches: [compat-lab-20261228]
+    paths:
+      - ".github/workflows/stable-stack.yml"
+      - "scripts/stable-stack.py"
+permissions:
+  contents: read
+concurrency:
+  group: stable-expanded-fixture
+  cancel-in-progress: false
+jobs:
+  compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [baseline, paper-only, packet-update]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Check out pinned public EtherRaceSystem source
+        uses: actions/checkout@v5
+        with:
+          repository: mrserluiz/EtherRaceSystem
+          ref: 80c69ee4a90c2e955011523c83f44f608b9d5168
+          path: race-source
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Build and unit-test the public source
+        working-directory: race-source
+        run: mvn -B --no-transfer-progress clean package
+      - name: Run isolated expanded fixture
+        run: python3 scripts/stable-stack.py "${{ matrix.profile }}"
+      - name: Summarize
+        if: always()
+        run: |
+          if [ -f test-output/compat-report.txt ]; then
+            cat test-output/compat-report.txt >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: stable-${{ matrix.profile }}
+          path: |
+            test-output/compat-report.txt
+            test-output/compat-diagnostics.txt
+          if-no-files-found: warn
+          retention-days: 3
