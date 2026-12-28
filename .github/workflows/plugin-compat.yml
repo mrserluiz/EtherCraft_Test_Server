@@ -1,0 +1,45 @@
+name: TestLab — public plugin compatibility
+on:
+  push:
+    branches: [compat-lab-20261228]
+    paths:
+      - ".github/workflows/plugin-compat.yml"
+      - "scripts/plugin-compat.py"
+permissions:
+  contents: read
+concurrency:
+  group: isolated-plugin-fixture
+  cancel-in-progress: false
+jobs:
+  compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [stable-public-stack, experimental-public-stack, experimental-legacy-skript]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Run isolated public fixture
+        run: python3 scripts/plugin-compat.py "${{ matrix.profile }}"
+      - name: Summarize
+        if: always()
+        run: |
+          if [ -f test-output/compat-report.txt ]; then
+            cat test-output/compat-report.txt >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: compat-${{ matrix.profile }}
+          path: |
+            test-output/compat-report.txt
+            test-output/compat-diagnostics.txt
+          if-no-files-found: warn
+          retention-days: 3
