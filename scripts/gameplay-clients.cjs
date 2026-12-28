@@ -30,7 +30,7 @@ function cmd(s) {
 }
 async function join(name) {
   const mineflayer = require('mineflayer');
-  const bot = mineflayer.createBot({host:'127.0.0.1', port:25565, username:name, auth:'offline', version:'26.1', viewDistance:'tiny', hideErrors:true});
+  const bot = mineflayer.createBot({host:'127.0.0.1', port:25565, username:name, auth:'offline', version:'1.21.6', viewDistance:'tiny', hideErrors:true});
   bots.push(bot);
   bot.messages = [];
   bot.on('messagestr', x => bot.messages.push(String(x)));
@@ -145,10 +145,27 @@ async function javaChecks() {
 }
 async function bedrockChecks() {
   const bedrock = require('bedrock-protocol');
-  const data = await bedrock.ping({host:'127.0.0.1',port:19132,transport:'raknet',timeout:10000});
-  check(data && (data.motd || data.version || data.protocol), 'No RakNet advertisement');
+  // Query only the synthetic loopback socket. The library's ping helper
+  // unconditionally loads a native binding; a raw standard ping avoids it.
+  const dgram = require('node:dgram');
+  const magic = Buffer.from('00ffff00fefefefefdfdfdfd12345678','hex');
+  const pong = await new Promise((resolve,reject)=>{
+    const socket=dgram.createSocket('udp4');
+    const timer=setTimeout(()=>{socket.close();reject(new Error('No RakNet advertisement'));},10000);
+    socket.on('error',e=>{clearTimeout(timer);socket.close();reject(e);});
+    socket.on('message', packet=>{
+      if(packet.length>=35 && packet[0]===0x1c && packet.subarray(17,33).equals(magic)){
+        clearTimeout(timer); socket.close(); resolve(packet);
+      }
+    });
+    const ping = Buffer.alloc(33);
+    ping[0]=0x01;ping.writeBigUInt64BE(BigInt(Date.now()),1);magic.copy(ping,9);
+    ping.writeBigUInt64BE(0x4c41424f46464c4en,25);
+    socket.send(ping,19132,'127.0.0.1');
+  });
+  check(pong.readUInt16BE(33)>0, 'Empty RakNet advertisement');
   note('PASS: Geyser answered a local Bedrock RakNet advertisement (not NetherNet login)');
-  const client = bedrock.createClient({host:'127.0.0.1',port:19132,username:'LabBedrock',offline:true,version:'1.26.70',transport:'raknet',raknetBackend:'jsp-raknet',followPort:false,useRaknetWorkers:false});
+  const client = bedrock.createClient({host:'127.0.0.1',port:19132,username:'LabBedrock',offline:true,skipPing:true,version:'1.26.70',transport:'raknet',raknetBackend:'jsp-raknet',followPort:false,useRaknetWorkers:false});
   bots.push(client);
   let start=false,spawned=false,closed=false;
   client.on('start_game',()=>{start=true;});
