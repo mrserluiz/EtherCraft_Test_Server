@@ -1,0 +1,53 @@
+name: TestLab — synthetic Java and Bedrock clients
+on:
+  push:
+    branches: [compat-lab-20261228]
+    paths:
+      - ".github/workflows/gameplay-fixture.yml"
+      - "scripts/gameplay-fixture.py"
+      - "scripts/gameplay-clients.cjs"
+permissions:
+  contents: read
+concurrency:
+  group: isolated-gameplay-fixture
+  cancel-in-progress: false
+jobs:
+  gameplay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [273, 278]
+        client: [java, bedrock]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install exact public synthetic client libraries
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ether-client" --ignore-scripts --no-audit --no-fund --save-exact mineflayer@4.32.0 bedrock-protocol@3.62.0
+          sha256sum "$RUNNER_TEMP/ether-client/package-lock.json"
+          echo "NODE_PATH=$RUNNER_TEMP/ether-client/node_modules" >> "$GITHUB_ENV"
+      - name: Run disposable localhost fixture
+        run: python3 scripts/gameplay-fixture.py "${{ matrix.build }}" "${{ matrix.client }}"
+      - name: Summarize
+        if: always()
+        run: |
+          if [ -f test-output/compat-report.txt ]; then cat test-output/compat-report.txt >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: gameplay-${{ matrix.build }}-${{ matrix.client }}
+          path: |
+            test-output/compat-report.txt
+            test-output/gameplay-diagnostics.txt
+          retention-days: 3
+          if-no-files-found: warn
