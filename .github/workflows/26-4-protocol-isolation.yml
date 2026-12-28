@@ -1,0 +1,62 @@
+name: TestLab — isolate 26.4 protocol compatibility
+on:
+  push:
+    branches: [compat-lab-20261228]
+    paths: [".github/workflows/26-4-protocol-isolation.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: ethercraft-26-4-protocol-isolation
+  cancel-in-progress: false
+jobs:
+  isolated:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [via-only, geyser-only, craftengine-only, protocol-stack]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Fresh synthetic 26.4.1 fixture
+        env:
+          PROFILE: ${{ matrix.profile }}
+        run: |
+          python3 - <<'PY'
+          import importlib.util, os, sys
+          from pathlib import Path
+          spec = importlib.util.spec_from_file_location("fixture", Path("scripts/plugin-compat.py"))
+          f = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(f)
+          # Official published ViaVersion beta, exact Modrinth identity.
+          f.PUBLIC["ViaVersion"] = ("P1OZGk5p", "1pHnnvih")
+          f.PROFILES.update({
+              "via-only": ("26.4.1", 91, ("ViaVersion",), False),
+              "geyser-only": ("26.4.1", 91, (), True),
+              "craftengine-only": ("26.4.1", 91, ("CraftEngine",), False),
+              "protocol-stack": ("26.4.1", 91, ("ViaVersion", "CraftEngine", "packetevents"), True)
+          })
+          sys.argv = ["fixture", os.environ["PROFILE"]]
+          raise SystemExit(f.main())
+          PY
+      - name: Summarize isolated result
+        if: always()
+        run: |
+          if [ -f test-output/compat-report.txt ]; then
+            cat test-output/compat-report.txt >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: isolation-${{ matrix.profile }}
+          path: |
+            test-output/compat-report.txt
+            test-output/compat-diagnostics.txt
+          if-no-files-found: warn
+          retention-days: 3
