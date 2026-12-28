@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        candidate: [skript, menus, packet]
+        candidate: [combined]
     steps:
       - uses: actions/checkout@v5
         with:
@@ -34,7 +34,7 @@ jobs:
       - name: Build and unit-test pinned public source
         working-directory: race-source
         run: mvn -B --no-transfer-progress clean package
-      - name: Change only one official candidate in expanded stable fixture
+      - name: Test combined candidates after individual smoke tests
         env:
           CANDIDATE: ${{ matrix.candidate }}
         run: |
@@ -50,6 +50,10 @@ jobs:
               stack.EXTRA["BetterBedrockMenus"]=("better-bedrock-menus","tElmXwYW")
           elif candidate=="packet":
               profile="packet-update"
+          elif candidate=="combined":
+              profile="packet-update"
+              stack.base.PUBLIC["Skript"]=("xFNYAvMk","Wd3A3JB4")
+              stack.EXTRA["BetterBedrockMenus"]=("better-bedrock-menus","tElmXwYW")
           else:
               raise SystemExit("Unexpected candidate")
           print("Candidate:",candidate)
