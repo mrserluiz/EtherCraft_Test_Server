@@ -69,7 +69,7 @@ jobs:
               shutil.copyfile(candidate, out)
               f.note(report, "Unreleased Skript source PR 8991; commit 72c740067ca37fce2f975a3f3be0ebc182911660; SHA-256=" + hashlib.sha256(out.read_bytes()).hexdigest())
           f.modrinth = install
-          f.PROFILES["upstream-skript"] = ("26.4.1", 91, ("Skript",), False)
+          f.PROFILES["upstream-skript"] = ("26.4.1", 93, ("Skript",), False)
           sys.argv = ["fixture", "upstream-skript"]
           raise SystemExit(f.main())
           PY
