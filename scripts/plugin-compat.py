@@ -34,6 +34,7 @@ PROFILES = {
 }
 READY = re.compile(r"\bDone \([0-9.,]+s\)! For help")
 ERROR = re.compile(r"\b(?:ERROR|FATAL)\]:|Exception in server tick loop|Failed to start the minecraft server", re.I)
+COMPAT_WARNING = re.compile(r"Failed to register Brigadier commands|Failed to initialize Brigadier support|ViaVersion does not have any compatible versions for this server version", re.I)
 SENSITIVE = re.compile(r"password|token|credential|secret|private.key|authorization|api.key|bearer|device.code", re.I)
 UNSAFE_COMPONENT = re.compile(r"(?:^|/)com/thiccindustries/debugger(?:/|$)", re.I)
 REPO = "https://github.com/mrserluiz/EtherCraft_Test_Server"
@@ -189,7 +190,7 @@ def prepare(server, names, crossplay):
     (server / "server.properties").write_text(
         "online-mode=true\nwhite-list=true\nenforce-whitelist=true\nserver-ip=127.0.0.1\n"
         "server-port=25565\nmax-players=2\nlevel-name=synthetic-world\nview-distance=3\n"
-        "simulation-distance=3\nlevel-type=minecraft:flat\nspawn-protection=0\n"
+        "simulation-distance=3\nlevel-type=minecraft:normal\nspawn-protection=0\n"
         "enable-rcon=false\nenable-query=false\nmotd=Isolated compatibility fixture\n"
     )
     (server / "whitelist.json").write_text("[]\n")
@@ -226,6 +227,8 @@ def check_output(log, names, crossplay):
         problems.append("Geyser did not report ready")
     if ERROR.search(log):
         problems.append("ERROR/FATAL in startup log")
+    if COMPAT_WARNING.search(log):
+        problems.append("explicit component compatibility warning in startup log")
     return problems
 
 def run(server, report, logpath, names, crossplay):
@@ -278,6 +281,8 @@ def run(server, report, logpath, names, crossplay):
                 problems.append("unclean server shutdown")
             if ERROR.search(stopped):
                 problems.append("ERROR/FATAL in complete log")
+            if COMPAT_WARNING.search(stopped) and not COMPAT_WARNING.search(started):
+                problems.append("explicit component compatibility warning during shutdown")
             if problems:
                 raise RuntimeError("One or more fixture checks failed")
             note(report, "PASS: public fixture startup, registered enable markers, local Java status, clean stop.")
