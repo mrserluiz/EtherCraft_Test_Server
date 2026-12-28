@@ -72,18 +72,36 @@ public final class ProtectionProbe extends JavaPlugin implements Listener {
         data.claimResizing=null;data.lastShovelLocation=null;
         getLogger().info("GP_PROBE_OWNER_OK");
     }
+    // Compare actual integer claim boundaries rather than Location.equals()
+    // (which also includes floating coordinates, pitch and yaw).
+    private boolean sameFootprint(Location lo,Location hi){
+        Location a=claim.getLesserBoundaryCorner(),b=claim.getGreaterBoundaryCorner();
+        return lo.getWorld()==a.getWorld() && hi.getWorld()==b.getWorld() &&
+            lo.getBlockX()==a.getBlockX() && lo.getBlockZ()==a.getBlockZ() &&
+            hi.getBlockX()==b.getBlockX() && hi.getBlockZ()==b.getBlockZ();
+    }
     private void visitor(Player p){
         require(claim!=null && !owner.equals(p.getUniqueId()) && p.getWorld()==world,"invalid visitor fixture");
         PlayerData data=gp.dataStore.getPlayerData(p.getUniqueId());
         data.setAccruedClaimBlocks(1000);
+        Location beforeDoorsLow=claim.getLesserBoundaryCorner(),beforeDoorsHigh=claim.getGreaterBoundaryCorner();
+        getLogger().info("GP_PROBE_SNAPSHOT visitor join="+beforeDoorsLow+".."+beforeDoorsHigh);
         for(Block b:doors){
             require(click(p,b,Material.AIR).useInteractedBlock()==Event.Result.DENY,"visitor allowed "+b.getType());
             getLogger().info("GP_PROBE_PASS visitor denied "+b.getType());
         }
+        require(sameFootprint(beforeDoorsLow,beforeDoorsHigh)&&beforeDoorsLow.getBlockY()==claim.getLesserBoundaryCorner().getBlockY()&&beforeDoorsHigh.getBlockY()==claim.getGreaterBoundaryCorner().getBlockY(),"visitor door changed claim boundaries");
+        require(sameFootprint(low,high),"claim footprint changed before visitor shovel");
+        getLogger().info("GP_PROBE_SNAPSHOT original="+low+".."+high+" current="+claim.getLesserBoundaryCorner()+".."+claim.getGreaterBoundaryCorner());
+        Location beforeLow=claim.getLesserBoundaryCorner(),beforeHigh=claim.getGreaterBoundaryCorner();
         click(p,first,Material.GOLDEN_SHOVEL);
         require(data.claimResizing==null,"visitor entered owner resize mode");
+        getLogger().info("GP_PROBE_SNAPSHOT after corner="+claim.getLesserBoundaryCorner()+".."+claim.getGreaterBoundaryCorner());
+        require(sameFootprint(beforeLow,beforeHigh),"visitor corner click modified footprint");
         click(p,outside,Material.GOLDEN_SHOVEL);
-        require(owner.equals(claim.getOwnerID()) && low.equals(claim.getLesserBoundaryCorner()) && high.equals(claim.getGreaterBoundaryCorner()),"visitor modified claim");
+        getLogger().info("GP_PROBE_SNAPSHOT after outside="+claim.getLesserBoundaryCorner()+".."+claim.getGreaterBoundaryCorner());
+        require(owner.equals(claim.getOwnerID()) && sameFootprint(beforeLow,beforeHigh),"visitor modified claim footprint or owner");
+        require(beforeLow.getBlockY()==claim.getLesserBoundaryCorner().getBlockY() && beforeHigh.getBlockY()==claim.getGreaterBoundaryCorner().getBlockY(),"visitor changed claim depth");
         getLogger().info("GP_PROBE_PASS visitor shovel did not modify owner claim");
         getLogger().info("GP_PROBE_VISITOR_OK");
     }

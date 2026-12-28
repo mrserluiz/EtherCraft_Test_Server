@@ -39,7 +39,12 @@ async function run(){
     note('PASS: protection listener matrix and clean stop; client protocol and production stack not verified.');
   }finally{
     for(const b of clients)try{b.quit();}catch{}
-    if(server.exitCode===null){server.stdin.end();server.kill('SIGTERM');}
+    if(server.exitCode===null){
+      server.stdin.write('stop\n');
+      await Promise.race([once(server,'exit'),sleep(30000)]);
+      if(server.exitCode===null){server.kill('SIGTERM');await Promise.race([once(server,'exit'),sleep(15000)]);}
+      if(server.exitCode===null){server.kill('SIGKILL');await once(server,'exit');}
+    }
   }
 }
 run().then(()=>process.exit(0)).catch(e=>{note('FAIL: '+e.message);process.exit(1);});
