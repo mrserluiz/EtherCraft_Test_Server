@@ -58,8 +58,14 @@ jobs:
           old='call(materialBuilder,"ambientOcclusion",true);'
           new='try { call(materialBuilder,"ambientOcclusionExponent",1.0f); } catch(NoSuchMethodException oldApi) { call(materialBuilder,"ambientOcclusion",true); }'
           assert s.count(old)==1
+          s=s.replace(old,new)
+          # Geyser's official 2.13 API removal documents full_block geometry
+          # as the semantic replacement for the deprecated unitCube(true).
+          old='call(componentsBuilder,"unitCube",true);'
+          new='Object geometryBuilder=call(transport.type("org.geysermc.geyser.api.block.custom.component.GeometryComponent"),"builder");call(geometryBuilder,"identifier","minecraft:geometry.full_block");call(componentsBuilder,"geometry",call(geometryBuilder,"build"));'
+          assert s.count(old)==1
           p.write_text(s.replace(old,new))
-          print("API compatibility probe: new exponent 1.0, legacy true only if method absent.")
+          print("API compatibility probe: ambient occlusion exponent and documented full block geometry.")
           PY
       - name: Rebuild native engine and run unit tests
         working-directory: terra-source/terra2-engine
