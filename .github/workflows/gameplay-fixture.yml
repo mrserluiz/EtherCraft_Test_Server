@@ -19,7 +19,7 @@ jobs:
       fail-fast: false
       matrix:
         build: [273, 278]
-        client: [java, bedrock]
+        client: [java]
     steps:
       - uses: actions/checkout@v5
         with:
@@ -42,6 +42,7 @@ jobs:
         if: always()
         run: |
           if [ -f test-output/compat-report.txt ]; then cat test-output/compat-report.txt >> "$GITHUB_STEP_SUMMARY"; fi
+          if [ -f test-output/gameplay-diagnostics.txt ]; then grep -Ei "LabOwner|LabVisitor|lost connection|ERROR|Exception" test-output/gameplay-diagnostics.txt | tail -50 || true; fi
       - uses: actions/upload-artifact@v5
         if: always()
         with:

@@ -30,12 +30,13 @@ function cmd(s) {
 }
 async function join(name) {
   const mineflayer = require('mineflayer');
-  const bot = mineflayer.createBot({host:'127.0.0.1', port:25565, username:name, auth:'offline', version:'1.21.6', viewDistance:'tiny', hideErrors:true});
+  const bot = mineflayer.createBot({host:'127.0.0.1', port:25565, username:name, auth:'offline', version:'1.21.6', viewDistance:'tiny', hideErrors:true, physicsEnabled:false});
   bots.push(bot);
+  bot.physicsEnabled = false;
   bot.messages = [];
   bot.on('messagestr', x => bot.messages.push(String(x)));
   bot.on('error', err => note('Client error ('+name+'): '+String(err.message).slice(0,200)));
-  bot.on('kicked', x => note('Synthetic Java client kicked ('+name+'): '+String(x).slice(0,200)));
+  bot.on('kicked', x => note('Synthetic Java client kicked ('+name+'): '+JSON.stringify(x).slice(0,200)));
   let spawned = false;
   bot.once('spawn', () => { spawned = true; });
   await until(() => spawned, 'Java spawn for '+name, 45000);
