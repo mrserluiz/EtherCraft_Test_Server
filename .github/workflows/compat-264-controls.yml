@@ -1,0 +1,68 @@
+name: TestLab - 26.4.1 dependency controls
+on:
+  push:
+    branches: [compat-lab-20261228]
+    paths: [".github/workflows/compat-264-controls.yml"]
+permissions:
+  contents: read
+jobs:
+  control:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [worldedit-substitution, claims-only, essentials-worlds, voxel-worldedit]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Run dependency controls on native 26.4.1
+        run: |
+          python3 - "${{ matrix.profile }}" <<'PY'
+          import importlib.util, sys
+          from pathlib import Path
+          spec=importlib.util.spec_from_file_location("matrix",Path("scripts/compat-264-matrix.py"))
+          m=importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(m)
+          m.CANDIDATES["WorldEdit"]=("worldedit","7.4.7-beta-01","zKJ4fmA9")
+          m.PROFILES["worldedit-substitution"]=(["WorldEdit","WorldGuard","GriefPrevention","LuckPerms","PlaceholderAPI","Multiverse-Core","Multiverse-Inventories","Multiverse-Portals"],False)
+          m.PROFILES["claims-only"]=(["GriefPrevention","LuckPerms"],False)
+          m.PROFILES["essentials-worlds"]=(["EssentialsX","EssentialsXChat","EssentialsXSpawn","Multiverse-Core","Multiverse-Inventories","LuckPerms","PlaceholderAPI"],False)
+          m.PROFILES["voxel-worldedit"]=(["WorldEdit","FastAsyncVoxelSniper","VeinMiner","NBTAPI"],False)
+          hashes={
+              "EssentialsX":"0ca91cd8bdc0f05cdfa38f3d891bb51638f499ed02448259d5d677f566e0347f",
+              "EssentialsXChat":"8df0c8bcc070cf0595938c5097454f2eeb394edcb1de862c8bba6177997d9de8",
+              "EssentialsXSpawn":"3b11106ea6d0ef1d977676df9a780e0be378302154a997c7da4aefa3691da064",
+          }
+          orig_select=m.select
+          orig_download=m.f.modrinth
+          def select(label):
+              if label in hashes: return "EssentialsX/Essentials","2.22.1"
+              return orig_select(label)
+          def download(plugins,label,mc,report):
+              if label not in hashes: return orig_download(plugins,label,mc,report)
+              url="https://github.com/EssentialsX/Essentials/releases/download/2.22.1/"+label+"-2.22.1.jar"
+              m.f.download(url,{"github.com","release-assets.githubusercontent.com","objects.githubusercontent.com"},hashes[label],"sha256",plugins/(label+".jar"),True)
+              m.f.note(report,label+" 2.22.1 pinned SHA-256="+hashes[label])
+          m.select=select
+          m.f.modrinth=download
+          raise SystemExit(m.main())
+          PY
+      - name: Report
+        if: always()
+        run: |
+          if [ -f test-output/compat-report.txt ]; then cat test-output/compat-report.txt >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: controls264-${{ matrix.profile }}
+          path: |
+            test-output/compat-report.txt
+            test-output/compat-diagnostics.txt
+          retention-days: 3
+          if-no-files-found: warn
