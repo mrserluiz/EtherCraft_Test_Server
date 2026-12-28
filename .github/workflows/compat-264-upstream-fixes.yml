@@ -162,6 +162,25 @@ jobs:
               if m.BRIG.search(log): m.f.note(m.REPORT,"DEGRADED: Brigadier command registration/suggestions")
               return m.orig_check(log,names,crossplay)
           m.f.check_output=check
+          # Preserve exception frames in synthetic-only logs, without publishing server data.
+          original_main=m.main
+          def diagnostic_main():
+              try:
+                  return original_main()
+              finally:
+                  p=Path("test-output/compat-console.log")
+                  if p.exists():
+                      lines=p.read_text(errors="replace").splitlines()
+                      selected=set()
+                      for i,line in enumerate(lines):
+                          if re.search(r"Failed to initialize Brigadier|Error occurred while enabling InventoryRollbackPlus|ExceptionInInitializerError|Caused by:",line):
+                              selected.update(range(max(0,i-2),min(len(lines),i+35)))
+                      with Path("test-output/compat-diagnostics.txt").open("a") as dest:
+                          for i in sorted(selected):
+                              line=lines[i]
+                              if re.search(r"token|password|secret|private.key|https?://",line,re.I): continue
+                              dest.write(line+"\\n")
+          m.main=diagnostic_main
           essentials={
            "EssentialsX":"0ca91cd8bdc0f05cdfa38f3d891bb51638f499ed02448259d5d677f566e0347f",
            "EssentialsXChat":"8df0c8bcc070cf0595938c5097454f2eeb394edcb1de862c8bba6177997d9de8",
