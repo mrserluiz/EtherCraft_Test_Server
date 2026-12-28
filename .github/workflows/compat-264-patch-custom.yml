@@ -1,4 +1,4 @@
-name: Paper patch comparison: extra and custom plugins
+name: 'Paper patch comparison: extra and custom plugins'
 on:
   push:
     branches: [compat-lab-20261228]
