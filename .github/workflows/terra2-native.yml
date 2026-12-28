@@ -1,0 +1,123 @@
+name: TestLab — Terra2 native compatibility
+on:
+  push:
+    branches: [compat-lab-20261228]
+    paths:
+      - ".github/workflows/terra2-native.yml"
+permissions:
+  contents: read
+concurrency:
+  group: isolated-terra2-native
+  cancel-in-progress: false
+jobs:
+  generation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Checkout pinned public engine source
+        uses: actions/checkout@v5
+        with:
+          repository: mrserluiz/Terra2.0
+          ref: c1518ff340ca25778977293928b0218ecd5e4e19
+          path: terra-source
+          persist-credentials: false
+      - name: Screen source tree and reject unexpected vendored executables
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root=Path("terra-source/terra2-engine")
+          marker=re.compile(rb"com[./]thiccindustries[./]debugger",re.I)
+          for p in root.rglob("*"):
+              if not p.is_file(): continue
+              if p.suffix.lower() in (".jar",".class") and p.relative_to(root).as_posix()!="gradle/wrapper/gradle-wrapper.jar":
+                  raise SystemExit("Unexpected precompiled code: "+str(p.relative_to(root)))
+              if p.suffix.lower() in (".java",".kt",".kts",".groovy",".py",".sh",".xml",".yml",".yaml",".properties") and marker.search(p.read_bytes()):
+                  raise SystemExit("Known IOC in source: "+str(p.relative_to(root)))
+          print("Scoped static source screen passed; not a security guarantee.")
+          PY
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/wrapper-validation@v4
+        with:
+          min-wrapper-count: 1
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.7.1"
+      - name: Rebuild native engine and run unit tests
+        working-directory: terra-source/terra2-engine
+        run: gradle --no-daemon --stacktrace :platforms:bukkit:build :common:implementation:terra2-core:test :common:implementation:vanilla-adapter:test :platforms:bukkit:common:test :platforms:bukkit:nms:test :common:implementation:base:test
+      - name: Screen newly built native JAR before execution
+        run: |
+          python3 - <<'PY'
+          import hashlib, importlib.util
+          from pathlib import Path
+          spec=importlib.util.spec_from_file_location('stack','scripts/stable-stack.py')
+          stack=importlib.util.module_from_spec(spec); spec.loader.exec_module(stack)
+          p=Path('terra-source/terra2-engine/platforms/bukkit/build/libs/Terra2-bukkit-7.4.1-BETA.jar')
+          stack.strict_scan(p)
+          print("New native engine SHA-256:",hashlib.sha256(p.read_bytes()).hexdigest())
+          PY
+      - name: Configure upstream native tests for stable build 278 and loopback only
+        working-directory: terra-source/terra2-engine
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          for name in ("paper-native-smoke.py","paper-biome-smoke.py","paper-aether-smoke.py","paper-official-geyser-smoke.py"):
+              p=Path("tools")/name
+              s=p.read_text()
+              s,n=re.subn(r"b\['id'\]\s*==\s*231\b","b['id']==278",s)
+              assert n==1, (name,n)
+              # Source-authored fixtures are explicitly isolated. Do not expose
+              # offline-mode on any non-loopback interface.
+              s=s.replace("'online-mode=false\\n","'server-ip=127.0.0.1\\nonline-mode=false\\n")
+              s=s.replace("spawn-protection=0\\n'","spawn-protection=0\\nwhite-list=true\\nenforce-whitelist=true\\n'")
+              if name=="paper-official-geyser-smoke.py":
+                  s=s.replace("versions/2.12.1/builds/1279","versions/latest/builds/1358")
+                  s=s.replace("version=meta['version'];number=meta['build'];","version=meta['version'];number=meta['build'];assert number==1358;")
+                  s=s.replace("versions/{version}/builds/{number}/downloads/spigot","versions/latest/builds/{number}/downloads/spigot")
+                  s=s.replace("transport: raknet\\n","transport: both\\n  webrtc-port: 19134\\n  signaling:\\n    mode: builtin\\n    stun-discovery: false\\n    advertise-addresses: []\\n")
+              p.write_text(s)
+              compile(s,str(p),"exec")
+          PY
+      - name: Run native generation, biome persistence, Aether and Geyser bridge
+        working-directory: terra-source/terra2-engine
+        run: |
+          set +e
+          mkdir -p ../../test-output
+          report=../../test-output/terra2-results.txt
+          echo 'Public pinned source, synthetic worlds, Paper 26.3 #278, official Geyser #1358; NO real account or production data.' > "$report"
+          failure=0
+          for name in native biome aether official-geyser; do
+            echo "Running $name"
+            timeout 650s python3 "tools/paper-$name-smoke.py" > "../../test-output/terra2-$name.log" 2>&1
+            rc=$?
+            printf '%s exit=%s\n' "$name" "$rc" | tee -a "$report"
+            grep -E 'TERRA2_.*(OK|FAILED)|Traceback|Error:|Exception:|Timeout:' "../../test-output/terra2-$name.log" | tail -15 || true
+            if [ "$rc" -ne 0 ]; then failure=1; fi
+          done
+          exit "$failure"
+      - name: Publish only synthetic test result and filtered diagnostic markers
+        if: always()
+        run: |
+          mkdir -p test-output
+          for f in test-output/terra2-*.log; do
+            [ -f "$f" ] || continue
+            grep -E 'TERRA2_.*(OK|FAILED)|Traceback|Error:|Exception:|Timeout:' "$f" | grep -Evi 'password|token|credential|secret|private.key|authorization|api.key|bearer|device.code' | tail -60 > "$f.filtered" || true
+          done
+          if [ -f test-output/terra2-results.txt ]; then cat test-output/terra2-results.txt >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: terra2-native-results
+          path: |
+            test-output/terra2-results.txt
+            test-output/*.filtered
+          retention-days: 3
+          if-no-files-found: warn
