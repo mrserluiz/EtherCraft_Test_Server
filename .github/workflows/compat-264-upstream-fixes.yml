@@ -16,7 +16,7 @@ jobs:
       max-parallel: 5
       matrix:
         mc: ['26.4.1']
-        profile: ["skript-core-control","skript-addons-no-particle","skript-addons-fixed","bk-transport-fixed","craftengine-update","geyser-update","bridge-update","geyser-only-control","geyser-via-control","rollback"]
+        profile: ["skript-core-control","skript-addons-no-particle","skript-addons-fixed","skript-legacy-metrics","bk-transport-fixed","craftengine-update","geyser-update","bridge-update","geyser-only-control","geyser-via-control","rollback"]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -73,7 +73,21 @@ jobs:
       - name: Compile exact official Skript PR
         if: startsWith(matrix.profile, 'skript-')
         working-directory: upstream-skript
-        run: gradle --no-daemon --stacktrace jar
+        env:
+          PROFILE: ${{ matrix.profile }}
+        run: |
+          if [ "$PROFILE" = "skript-legacy-metrics" ]; then
+            python3 - <<'PY'
+          from pathlib import Path
+          p=Path("build.gradle.kts")
+          s=p.read_text()
+          old='relocate("org.bstats", "org.skriptlang.skript.bukkit.bstats")'
+          assert s.count(old)==1
+          p.write_text(s.replace(old,'relocate("org.bstats", "ch.njol.skript.bstats")'))
+          PY
+            git diff --stat
+          fi
+          gradle --no-daemon --stacktrace jar
       - name: Compile official BKCommonLib compatibility commit
         if: matrix.profile == 'bk-transport-fixed'
         working-directory: upstream-bk
@@ -111,6 +125,7 @@ jobs:
           m.PROFILES.update(json.loads("{\"new-utilities\":[[\"AutoItemInActionbar\",\"BPREFIX\",\"Coder\",\"ConsoleSpamFixReborn\",\"DrMap\",\"FixLag\",\"FunnyJoinLeaveMessages\",\"KeepIllegalBlocks\",\"MiniMOTD\",\"NametagHider\",\"OnePlayerSleep\",\"WorldAccessBlocker\",\"WorldEditSelectionViewer\",\"ProtocolLib\",\"WorldEdit\",\"LuckPerms\",\"PlaceholderAPI\"],false],\"new-gameplay\":[[\"Foodcreft\",\"GivePet\",\"MinerTrack\",\"PetProtector\",\"TotemRituals\",\"ZorythAIBoss\",\"LuckPerms\",\"PlaceholderAPI\",\"Vault\",\"NBTAPI\"],false],\"new-transport\":[[\"BKCommonLib\",\"TrainCarts\",\"WorldEdit\",\"Multiverse-Core\",\"Vault\"],false],\"new-dependency\":[[\"Vault\",\"ProtocolLib\",\"FastLoginPlus\",\"BetterHud\",\"AuthMe\",\"LuckPerms\",\"EssentialsX\",\"PlaceholderAPI\",\"packetevents\"],true],\"new-skript\":[[\"Skript\",\"SkBee\",\"Skript-LuckPerms\",\"Skript-Particle\",\"Skript-Reflect\",\"Skript-Variables\",\"Skript-WorldEdit\",\"Skript-YAML\",\"WorldEdit\",\"LuckPerms\"],false],\"expanded-crossplay\":[[\"ViaVersion\",\"packetevents\",\"WorldEdit\",\"WorldGuard\",\"GriefPrevention\",\"LuckPerms\",\"PlaceholderAPI\",\"Multiverse-Core\",\"Multiverse-Inventories\",\"Multiverse-Portals\",\"BetterStructures\",\"AuthMe\",\"SkinsRestorer\",\"NBTAPI\",\"EliteMobs\",\"BetterModel\",\"FreeMinecraftModels\",\"NPCPlugin\",\"Chunky\",\"ArenaRegen\",\"SuperEnchants\",\"Theosis\",\"CrazyEnchantments\",\"CustomCrafting\",\"Scafall\",\"CommandAPI\",\"GSit\",\"ClickVillagers\",\"CooperativeEndAccess\",\"InvSeePlusPlus\",\"LogBlock\",\"NameColor\",\"JourneyMap\",\"VeinMiner\",\"VeinMinerEnchantment\",\"EssentialsX\",\"EssentialsXChat\",\"EssentialsXSpawn\",\"Accessory\",\"ClearLaggEnhanced\",\"ESU\",\"BreweryX\",\"BreweryXRecipes\",\"PlugManX\",\"CraftEngine\",\"CustomJukebox\",\"JukeboxBedrock\",\"BedrockSkinRestorer\",\"BedrockGUI\",\"BetterBedrockMenus\",\"AutoItemInActionbar\",\"BetterHud\",\"BKCommonLib\",\"BPREFIX\",\"Coder\",\"ConsoleSpamFixReborn\",\"DrMap\",\"FastLoginPlus\",\"FixLag\",\"Foodcreft\",\"FunnyJoinLeaveMessages\",\"GivePet\",\"KeepIllegalBlocks\",\"MinerTrack\",\"MiniMOTD\",\"NametagHider\",\"OnePlayerSleep\",\"PetProtector\",\"TotemRituals\",\"TrainCarts\",\"WorldAccessBlocker\",\"WorldEditSelectionViewer\",\"ZorythAIBoss\",\"Vault\",\"ProtocolLib\"],true],\"expanded-all-original-deps\":[[\"ViaVersion\",\"packetevents\",\"WorldGuard\",\"GriefPrevention\",\"LuckPerms\",\"PlaceholderAPI\",\"Multiverse-Core\",\"Multiverse-Inventories\",\"Multiverse-Portals\",\"BetterStructures\",\"AuthMe\",\"SkinsRestorer\",\"NBTAPI\",\"EliteMobs\",\"BetterModel\",\"FreeMinecraftModels\",\"NPCPlugin\",\"Chunky\",\"ArenaRegen\",\"SuperEnchants\",\"Theosis\",\"CrazyEnchantments\",\"CustomCrafting\",\"Scafall\",\"CommandAPI\",\"GSit\",\"ClickVillagers\",\"CooperativeEndAccess\",\"InvSeePlusPlus\",\"LogBlock\",\"NameColor\",\"JourneyMap\",\"VeinMiner\",\"VeinMinerEnchantment\",\"EssentialsX\",\"EssentialsXChat\",\"EssentialsXSpawn\",\"Accessory\",\"ClearLaggEnhanced\",\"ESU\",\"BreweryX\",\"BreweryXRecipes\",\"PlugManX\",\"CraftEngine\",\"CustomJukebox\",\"JukeboxBedrock\",\"BedrockSkinRestorer\",\"BedrockGUI\",\"BetterBedrockMenus\",\"InventoryRollbackPlus\",\"Skript\",\"SkBee\",\"Skript-LuckPerms\",\"FAWE\",\"FastAsyncVoxelSniper\",\"AutoItemInActionbar\",\"BetterHud\",\"BKCommonLib\",\"BPREFIX\",\"Coder\",\"ConsoleSpamFixReborn\",\"DrMap\",\"FastLoginPlus\",\"FixLag\",\"Foodcreft\",\"FunnyJoinLeaveMessages\",\"GivePet\",\"KeepIllegalBlocks\",\"MinerTrack\",\"MiniMOTD\",\"NametagHider\",\"OnePlayerSleep\",\"PetProtector\",\"TotemRituals\",\"Skript-Particle\",\"Skript-Variables\",\"Skript-WorldEdit\",\"TrainCarts\",\"WorldAccessBlocker\",\"WorldEditSelectionViewer\",\"ZorythAIBoss\",\"Vault\",\"ProtocolLib\",\"Skript-Reflect\",\"Skript-YAML\"],true]}"))
           m.PROFILES.update(json.loads("{\"skript-addons-fixed\":[[\"Skript\",\"SkBee\",\"Skript-LuckPerms\",\"Skript-Particle\",\"Skript-Reflect\",\"Skript-Variables\",\"Skript-WorldEdit\",\"Skript-YAML\",\"WorldEdit\",\"LuckPerms\"],false],\"bk-transport-fixed\":[[\"BKCommonLib\",\"TrainCarts\",\"WorldEdit\",\"Multiverse-Core\"],false],\"craftengine-update\":[[\"CraftEngine\"],false],\"geyser-update\":[[\"ViaVersion\",\"packetevents\"],true],\"bridge-update\":[[\"ViaVersion\",\"packetevents\",\"CraftEngine\"],true]}"))
           m.PROFILES.update({"skript-core-control":(["Skript"],False),"skript-addons-no-particle":(["Skript","SkBee","Skript-LuckPerms","Skript-Reflect","Skript-Variables","Skript-WorldEdit","Skript-YAML","WorldEdit","LuckPerms"],False),"geyser-only-control":([],True),"geyser-via-control":(["ViaVersion"],True)})
+          m.PROFILES["skript-legacy-metrics"]=m.PROFILES["skript-addons-fixed"]
           profile=os.environ["PROFILE"]
           if profile in ("craftengine-update","bridge-update"):
               m.CANDIDATES["CraftEngine"]=("craftengine","26.12.2",None)
@@ -179,6 +194,7 @@ jobs:
                   if len(matches)!=1: raise RuntimeError("Expected unique runtime JAR: "+str([p.name for p in matches]))
                   m.f.scan_jar(matches[0])
                   shutil.copyfile(matches[0],plugs/(label+".jar"))
+                  if profile=="skript-legacy-metrics": m.f.note(report,"EXPERIMENTAL legacy bStats relocation; not an unmodified upstream build")
                   m.f.note(report,"SOURCE_REBUILT "+label+" "+commit+" SHA-256="+hashlib.sha256(matches[0].read_bytes()).hexdigest())
                   return
               if label in github_candidates:
