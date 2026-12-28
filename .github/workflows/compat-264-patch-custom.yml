@@ -1,0 +1,425 @@
+name: Paper patch comparison: extra and custom plugins
+on:
+  push:
+    branches: [compat-lab-20261228]
+    paths: ['.github/workflows/compat-264-patch-custom.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  repeat-extras:
+    name: ${{ matrix.mc }} / ${{ matrix.profile }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        mc: ['26.4.1']
+        profile: ["bedrock-menus","additional"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Execute synthetic comparison
+        env:
+          TARGET_MC: ${{ matrix.mc }}
+          PROFILE: ${{ matrix.profile }}
+        run: |
+          python3 - <<'PY'
+          import importlib.util, json, os, re, sys
+          from pathlib import Path
+          spec=importlib.util.spec_from_file_location("m",Path("scripts/compat-264-matrix.py"))
+          m=importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+          m.MC=os.environ["TARGET_MC"]
+          pins=json.loads("{\"ArenaRegen\":\"nTtiSXbc\",\"AuthMe\":\"KsbSNRYB\",\"BedrockSkinRestorer\":\"2vOGqf1T\",\"BetterModel\":\"DRs1erxG\",\"BetterStructures\":\"8VfWiqnB\",\"Chunky\":\"OHR5NWjD\",\"ClickVillagers\":\"doOhiqAV\",\"CommandAPI\":\"Niu5FiSP\",\"CooperativeEndAccess\":\"5RWHoklT\",\"CraftEngine\":\"BhXprWvD\",\"CrazyEnchantments\":\"QFgPeo62\",\"CustomCrafting\":\"i30vxjtd\",\"CustomJukebox\":\"EpWDkaHk\",\"JukeboxBedrock\":\"f1WuusR1\",\"EliteMobs\":\"aIwbFXcS\",\"FastAsyncVoxelSniper\":\"QHQzl9bA\",\"FAWE\":\"lmHhJ4ZF\",\"FreeMinecraftModels\":\"D3ligRHI\",\"GriefPrevention\":\"MtwPHMAS\",\"GSit\":\"qANr4L2u\",\"InventoryRollbackPlus\":\"XwGZ4WVN\",\"InvSeePlusPlus\":\"VXT4oXVP\",\"JourneyMap\":\"CAl1ZnhQ\",\"LogBlock\":\"vzbpJiuM\",\"LuckPerms\":\"kDV5uNjT\",\"Multiverse-Core\":\"2KFzaPNh\",\"Multiverse-Inventories\":\"HfOi4VU9\",\"Multiverse-Portals\":\"otf0vOqh\",\"NameColor\":\"qMag2ncy\",\"NBTAPI\":\"YbFHnngu\",\"NPCPlugin\":\"w1zXnNxx\",\"packetevents\":\"qayhOCO2\",\"PlaceholderAPI\":\"pIvQcXW8\",\"Scafall\":\"uipLMRk4\",\"SkBee\":\"FUHfTDWo\",\"SkinsRestorer\":\"kDI5xf0m\",\"Skript\":\"Wd3A3JB4\",\"Skript-LuckPerms\":\"G4E37FMz\",\"SuperEnchants\":\"w1irut0N\",\"Theosis\":\"LtlZzJjI\",\"VeinMiner\":\"SFHXVWPw\",\"VeinMinerEnchantment\":\"8PcSaPJW\",\"ViaVersion\":\"1pHnnvih\",\"WorldEdit\":\"zKJ4fmA9\",\"WorldGuard\":\"dsmlZDF4\"}")
+          m.CANDIDATES.update(json.loads("{\"WorldEdit\":[\"worldedit\",\"7.4.7-beta-01\",\"zKJ4fmA9\"],\"BedrockGUI\":[\"bedrockgui\",\"2.0.12\",\"1Tn4voJu\"],\"BetterBedrockMenus\":[\"better-bedrock-menus\",\"0.5.4\",\"xIhCeUq6\"],\"Accessory\":[\"accessory-plus\",\"4.0.1\",\"p727KwYn\"],\"ClearLaggEnhanced\":[\"clearlaggenhanced\",\"26.12.1\",\"35Q38yrA\"],\"ESU\":[\"esu\",\"1.2.1-dev-3\",null],\"BreweryX\":[\"breweryx\",\"3.7.1\",\"XmLbPZhp\"],\"BreweryXRecipes\":[\"breweryxrecipes\",\"1.1.0\",\"ZHVOgbjS\"],\"PlugManX\":[\"plugmanx\",\"3.2.1\",\"j22EUw2Y\"]}"))
+          for label in m.CANDIDATES:
+              slug, number, exact=m.CANDIDATES[label]
+              if label in pins: m.CANDIDATES[label]=(slug,number,pins[label])
+          m.PROFILES.update(json.loads("{\"rollback\":[[\"InventoryRollbackPlus\"],false],\"fawe\":[[\"FAWE\",\"FastAsyncVoxelSniper\"],false],\"skript\":[[\"Skript\",\"SkBee\",\"Skript-LuckPerms\",\"LuckPerms\"],false],\"geyser\":[[\"ViaVersion\"],true],\"craftengine\":[[\"CraftEngine\"],false],\"protocol\":[[\"ViaVersion\",\"packetevents\"],false],\"worlds\":[[\"WorldEdit\",\"WorldGuard\",\"GriefPrevention\",\"LuckPerms\",\"PlaceholderAPI\",\"Multiverse-Core\",\"Multiverse-Inventories\",\"Multiverse-Portals\",\"BetterStructures\"],false],\"auth\":[[\"AuthMe\",\"SkinsRestorer\",\"LuckPerms\",\"PlaceholderAPI\",\"NBTAPI\"],false],\"models\":[[\"EliteMobs\",\"BetterModel\",\"FreeMinecraftModels\",\"NPCPlugin\",\"Chunky\",\"ArenaRegen\",\"PlaceholderAPI\"],false],\"enchants\":[[\"SuperEnchants\",\"Theosis\",\"CrazyEnchantments\",\"CustomCrafting\",\"Scafall\",\"CommandAPI\",\"NBTAPI\"],false],\"jukebox-skins\":[[\"CustomJukebox\",\"JukeboxBedrock\",\"BedrockSkinRestorer\",\"SkinsRestorer\",\"packetevents\",\"ViaVersion\"],true],\"utilities\":[[\"GSit\",\"ClickVillagers\",\"CooperativeEndAccess\",\"InvSeePlusPlus\",\"LogBlock\",\"NameColor\",\"JourneyMap\",\"LuckPerms\",\"PlaceholderAPI\"],false],\"mining\":[[\"VeinMiner\",\"VeinMinerEnchantment\",\"NBTAPI\"],false],\"essentials\":[[\"EssentialsX\",\"EssentialsXChat\",\"EssentialsXSpawn\",\"Multiverse-Core\",\"Multiverse-Inventories\"],false],\"bedrock-menus\":[[\"BedrockGUI\",\"BetterBedrockMenus\",\"ViaVersion\",\"packetevents\"],true],\"additional\":[[\"Accessory\",\"ClearLaggEnhanced\",\"ESU\",\"BreweryX\",\"BreweryXRecipes\",\"PlugManX\",\"PlaceholderAPI\",\"LuckPerms\"],false]}"))
+          # Record a real build from official API; prefer stable, otherwise newest beta, then alpha.
+          out=Path("test-output"); out.mkdir(exist_ok=True)
+          try:
+              builds=m.f.api("https://fill.papermc.io/v3/projects/paper/versions/"+m.MC+"/builds","fill.papermc.io")
+              builds=[b for b in builds if b.get("downloads",{}).get("server:default",{}).get("checksums",{}).get("sha256")]
+              if not builds: raise RuntimeError("No official Paper binary for exact version")
+              rank={"stable":3,"beta":2,"alpha":1}
+              m.BUILD=max(builds,key=lambda b:(rank.get(b["channel"].casefold(),0),b["id"]))["id"]
+          except Exception as e:
+              (out/"compat-report.txt").write_text("EXACT_PAPER_UNAVAILABLE "+m.MC+": "+type(e).__name__+": "+str(e)+"\n")
+              raise
+          def status():
+              info=m.orig_status()
+              actual=info.get("version",{}).get("protocol")
+              expected={"26.4":778,"26.4.1":779}[m.MC]
+              m.f.note(m.REPORT,f"Native local Java protocol {actual}; expected {expected}")
+              if actual!=expected: raise RuntimeError("Unexpected native Java protocol")
+              return info
+          m.f.java_status=status
+          def check(log,names,crossplay):
+              for n in list(names)+(["Geyser-Spigot","floodgate"] if crossplay else []):
+                  enabled=bool(re.search(r"Enabling\s+"+re.escape(n)+r"(?:\s+v|\s+|$)",log,re.I))
+                  disabled=bool(re.search(r"Disabling\s+"+re.escape(n)+r"(?:\s+v|\s+|$)",log,re.I))
+                  m.f.note(m.REPORT,f"PLUGIN {n}: {'DISABLED' if disabled else 'ENABLE_MARKER' if enabled else 'NO_ENABLE_MARKER'}")
+              if m.BRIG.search(log): m.f.note(m.REPORT,"DEGRADED: Brigadier command registration/suggestions")
+              return m.orig_check(log,names,crossplay)
+          m.f.check_output=check
+          essentials={
+           "EssentialsX":"0ca91cd8bdc0f05cdfa38f3d891bb51638f499ed02448259d5d677f566e0347f",
+           "EssentialsXChat":"8df0c8bcc070cf0595938c5097454f2eeb394edcb1de862c8bba6177997d9de8",
+           "EssentialsXSpawn":"3b11106ea6d0ef1d977676df9a780e0be378302154a997c7da4aefa3691da064"}
+          select_orig=m.select; dl_orig=m.f.modrinth
+          def select(label):
+              if label in essentials: return ("EssentialsX/Essentials","2.22.1")
+              return select_orig(label)
+          m.select=select
+          def download(plugs,label,mc,report):
+              if label not in essentials:
+                  pid, vid=m.f.PUBLIC[label]
+                  info=m.f.api("https://api.modrinth.com/v2/version/"+vid,"api.modrinth.com")
+                  m.f.note(report,"EXACT_METADATA "+label+" "+mc+"="+str(mc in info["game_versions"])+"; declared="+",".join(info["game_versions"]))
+                  return dl_orig(plugs,label,mc,report)
+              url="https://github.com/EssentialsX/Essentials/releases/download/2.22.1/"+label+"-2.22.1.jar"
+              m.f.download(url,{"github.com","release-assets.githubusercontent.com","objects.githubusercontent.com"},essentials[label],"sha256",plugs/(label+".jar"),True)
+              m.f.note(report,label+" 2.22.1 SHA-256="+essentials[label])
+          m.f.modrinth=download
+          sys.argv=["patch-comparison",os.environ["PROFILE"]]
+          raise SystemExit(m.main())
+          
+          PY
+      - name: Print screened diagnostic
+        if: always()
+        run: |
+          for f in test-output/compat-report.txt test-output/compat-diagnostics.txt; do
+            if test -f "$f"; then cat "$f"; fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: comparison-${{ matrix.mc }}-${{ matrix.profile }}
+          path: |
+            test-output/compat-report.txt
+            test-output/compat-diagnostics.txt
+          if-no-files-found: warn
+
+  race:
+    name: ${{ matrix.mc }} / EtherRaceSystem
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        mc: ['26.4','26.4.1']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: mrserluiz/EtherRaceSystem
+          ref: 80c69ee4a90c2e955011523c83f44f608b9d5168
+          path: race-source
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Source IOC check
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          for p in Path("race-source/src").rglob("*"):
+              if not p.is_file():continue
+              if p.suffix.lower() in (".jar",".class"):raise SystemExit("Prebuilt code rejected")
+              if p.suffix.lower() in (".java",".xml",".yml",".yaml",".properties") and re.search(rb"com[./]thiccindustries[./]debugger",p.read_bytes(),re.I):raise SystemExit("Known IOC")
+          print("Source screened for known IOC only")
+          PY
+      - name: Rebuild and unit test
+        working-directory: race-source
+        run: mvn -B --no-transfer-progress clean package
+      - name: Synthetic server boot
+        env:
+          TARGET_MC: ${{ matrix.mc }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, importlib.util, os, shutil, tempfile
+          from pathlib import Path
+          spec=importlib.util.spec_from_file_location("stack","scripts/stable-stack.py")
+          stack=importlib.util.module_from_spec(spec);spec.loader.exec_module(stack)
+          base=stack.base;base.scan_jar=stack.strict_scan
+          out=Path("test-output").resolve();out.mkdir(exist_ok=True)
+          report=out/"own-report.txt";report.write_text("Clean reconstruction from pinned public code; no production data.\n")
+          p=Path("race-source/target/EtherRaceSystem-0.2.1.jar").resolve()
+          stack.strict_scan(p)
+          name=stack.descriptor_name(p)
+          base.note(report,"Rebuilt "+name+" SHA-256="+hashlib.sha256(p.read_bytes()).hexdigest())
+          with tempfile.TemporaryDirectory(prefix="own-fixture-") as tmp:
+              server=Path(tmp); plugs=server/"plugins";plugs.mkdir()
+              mc=os.environ["TARGET_MC"]
+              builds=base.api("https://fill.papermc.io/v3/projects/paper/versions/"+mc+"/builds","fill.papermc.io")
+              rank={"stable":3,"beta":2,"alpha":1}
+              build=max([b for b in builds if b.get("downloads",{}).get("server:default",{}).get("checksums",{}).get("sha256")],key=lambda b:(rank.get(b["channel"].casefold(),0),b["id"]))["id"]
+              base.paper(server,mc,build,report)
+              shutil.copyfile(p,plugs/(name+".jar"))
+              names=[name]
+              for label, project, version in (("LuckPerms","Vebnzrzj","kDV5uNjT"),):
+                  # Resolve project ID by slug rather than trusting an embedded identifier.
+                  meta=base.api("https://api.modrinth.com/v2/project/luckperms","api.modrinth.com")
+                  base.PUBLIC[label]=(meta["id"],version)
+                  base.modrinth(plugs,label,mc,report)
+                  names.append(stack.descriptor_name(plugs/(label+".jar")))
+              base.prepare(server,names,False)
+              base.run(server,report,out/"own-console.log",names,False)
+          PY
+      - name: Report screened result
+        if: always()
+        run: |
+          for f in test-output/*report.txt; do if test -f "$f"; then cat "$f"; fi; done
+          python3 - <<'PY'
+          import importlib.util,re
+          from pathlib import Path
+          spec=importlib.util.spec_from_file_location("s","scripts/stable-stack.py")
+          s=importlib.util.module_from_spec(spec);spec.loader.exec_module(s)
+          for p in Path("test-output").glob("*console.log"):
+              print("DIAGNOSTICS",p.name)
+              for l in p.read_text(errors="replace").splitlines():
+                  if re.search(r"ERROR|WARN|Exception|Enabling |Disabling |Done \(|ZioIA:.*ativa=",l) and not s.base.SENSITIVE.search(l):print(l)
+          PY
+
+  zio:
+    name: ${{ matrix.mc }} / ZioIA
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        mc: ['26.4','26.4.1']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: mrserluiz/Zio.Bot-DSEth
+          ref: 88b8a52dbca1237eb1bfeef75cfeefc06624673e
+          path: zio-source
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Source IOC check
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          for p in Path("zio-source/zioia").rglob("*"):
+              if not p.is_file(): continue
+              if p.suffix in (".jar",".class"):
+                  raise SystemExit("Unexpected precompiled executable in source")
+              if p.suffix in (".java",".xml",".yml",".yaml",".properties") and re.search(rb"com[./]thiccindustries[./]debugger",p.read_bytes(),re.I):
+                  raise SystemExit("Known malicious component in source")
+          print("Scoped static screen passed; not a security guarantee.")
+          PY
+      - name: Rebuild and unit test
+        working-directory: zio-source/zioia
+        run: mvn -B --no-transfer-progress clean package
+      - name: Network-isolated server test
+        env:
+          TARGET_MC: ${{ matrix.mc }}
+        run: |
+          python3 - <<'PY'
+          import getpass, hashlib, importlib.util, os, re, shutil, subprocess, tempfile, time
+          from pathlib import Path
+          spec=importlib.util.spec_from_file_location("stack","scripts/stable-stack.py")
+          stack=importlib.util.module_from_spec(spec);spec.loader.exec_module(stack)
+          base=stack.base
+          out=Path("test-output").resolve();out.mkdir(exist_ok=True)
+          report=out/"zioia-report.txt";report.write_text("ZioIA pinned public source; no real credentials or services; synthetic world only.\n")
+          own=Path("zio-source/zioia/target/zioia-0.5.7.1-TEST.jar").resolve()
+          stack.strict_scan(own)
+          base.note(report,"New ZioIA SHA-256="+hashlib.sha256(own.read_bytes()).hexdigest())
+          with tempfile.TemporaryDirectory(prefix="zioia-isolated-") as tmp:
+              server=Path(tmp);(server/"plugins").mkdir()
+              mc=os.environ["TARGET_MC"]
+              builds=base.api("https://fill.papermc.io/v3/projects/paper/versions/"+mc+"/builds","fill.papermc.io")
+              rank={"stable":3,"beta":2,"alpha":1}
+              build=max([b for b in builds if b.get("downloads",{}).get("server:default",{}).get("checksums",{}).get("sha256")],key=lambda b:(rank.get(b["channel"].casefold(),0),b["id"]))["id"]
+              base.paper(server,mc,build,report)
+              base.prepare(server,(),False)
+              # Warm the official Paper launcher/libraries with no custom
+              # plugins at all, before the network-isolated second boot.
+              base.run(server,report,out/"warm-console.log",(),False)
+              dest=server/"plugins/ZioIA.jar";shutil.copyfile(own,dest)
+              cfg=server/"plugins/ZioIA/config.yml";cfg.parent.mkdir()
+              cfg.write_text("site:\n  primary-url: 'http://127.0.0.1:9'\n  fallback-url: 'http://127.0.0.1:9'\n  fallback-enabled: false\nmemory:\n  persist: false\nrescue:\n  enabled: false\n  zone-reviewed: false\nevents:\n  debug-enabled: false\n")
+              java=shutil.which("java");assert java
+              # Fail closed: only spawn the plugin JVM AFTER unshare creates
+              # a separate network namespace containing loopback alone.
+              gate='set -eu; ip link set lo up; test "$(ip -o link show | wc -l)" -eq 1; test -z "$(ip route show)"; echo TESTLAB_NETWORK_ISOLATED; exec runuser -u "$1" -- env -i PATH="$2" HOME="$3" "$4" -Xms512M -Xmx3G -jar paper.jar --nogui'
+              command=["sudo","-n","unshare","--net","--","sh","-c",gate,"zio-fixture",getpass.getuser(),os.environ["PATH"],str(server),java]
+              path=out/"zioia-console.log"
+              with path.open("wb") as f:
+                  p=subprocess.Popen(command,cwd=server,stdin=subprocess.PIPE,stdout=f,stderr=subprocess.STDOUT,text=True)
+                  try:
+                      log=lambda:path.read_text(errors="replace")
+                      deadline=time.monotonic()+300
+                      while time.monotonic()<deadline and p.poll() is None and not base.READY.search(log()):time.sleep(1)
+                      assert "TESTLAB_NETWORK_ISOLATED" in log(),"Network isolation was not verified"
+                      assert base.READY.search(log()),"ZioIA Paper fixture did not start"
+                      time.sleep(8)
+                      p.stdin.write("zioai status\n");p.stdin.flush();time.sleep(5)
+                      initial=log()
+                      assert re.search(r"ZioIA:.*ativa=",initial),"ZioIA status command not handled"
+                      # The prior isolated run correctly blocked external DNS.
+                      # Recognize ONLY the three specific Paper update-check
+                      # errors, and only with both independent isolation proof
+                      # and its confirmed DNS exception. All plugin, protocol,
+                      # tick-loop and other errors remain fatal.
+                      def audited_log(raw):
+                          if "TESTLAB_NETWORK_ISOLATED" not in raw or "UnknownHostException: fill.papermc.io" not in raw:
+                              return raw
+                          expected=re.compile(r"^\[[0-9:]+ ERROR\]: (?:\[PaperVersionFetcher\] Error while parsing version(?: list)?|\*\*\* Error obtaining version information! Cannot fetch version info \*\*\*)$")
+                          removed=[ln for ln in raw.splitlines() if expected.fullmatch(ln)]
+                          if removed:
+                              base.note(report,"Expected network-isolation-only Paper update check errors: "+str(len(removed)))
+                          return "\n".join(ln for ln in raw.splitlines() if not expected.fullmatch(ln))
+                      problems=base.check_output(audited_log(initial),("ZioIA",),False)
+                      if problems:raise RuntimeError("; ".join(problems))
+                      assert re.search(r"ZioIA:.*ativa=false",initial),"local inference unexpectedly activated"
+                      base.note(report,"PASS: ZioIA startup and console status in no-external-network namespace; model intentionally off.")
+                      p.stdin.write("stop\n");p.stdin.flush();assert p.wait(timeout=90)==0,"Unclean shutdown"
+                      assert "Stopping server" in log() and not base.ERROR.search(audited_log(log())),"Unexpected complete-log error"
+                      base.note(report,"PASS: clean stop; identity, events, delivery, Firebase and actual model inference were not tested against production.")
+                  finally:
+                      if p.poll() is None:
+                          p.terminate()
+                          try:p.wait(timeout=15)
+                          except subprocess.TimeoutExpired:p.kill();p.wait(timeout=10)
+          PY
+      - name: Report screened result
+        if: always()
+        run: |
+          for f in test-output/*report.txt; do if test -f "$f"; then cat "$f"; fi; done
+          python3 - <<'PY'
+          import importlib.util,re
+          from pathlib import Path
+          spec=importlib.util.spec_from_file_location("s","scripts/stable-stack.py")
+          s=importlib.util.module_from_spec(spec);spec.loader.exec_module(s)
+          for p in Path("test-output").glob("*console.log"):
+              print("DIAGNOSTICS",p.name)
+              for l in p.read_text(errors="replace").splitlines():
+                  if re.search(r"ERROR|WARN|Exception|Enabling |Disabling |Done \(|ZioIA:.*ativa=",l) and not s.base.SENSITIVE.search(l):print(l)
+          PY
+
+  terra:
+    name: ${{ matrix.mc }} / Terra2
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        mc: ['26.4','26.4.1']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: mrserluiz/Terra2.0
+          ref: c1518ff340ca25778977293928b0218ecd5e4e19
+          path: terra-source
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Source IOC check
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root=Path("terra-source/terra2-engine")
+          marker=re.compile(rb"com[./]thiccindustries[./]debugger",re.I)
+          for p in root.rglob("*"):
+              if not p.is_file(): continue
+              if p.suffix.lower() in (".jar",".class") and p.relative_to(root).as_posix()!="gradle/wrapper/gradle-wrapper.jar":
+                  raise SystemExit("Unexpected precompiled code: "+str(p.relative_to(root)))
+              if p.suffix.lower() in (".java",".kt",".kts",".groovy",".py",".sh",".xml",".yml",".yaml",".properties") and marker.search(p.read_bytes()):
+                  raise SystemExit("Known IOC in source: "+str(p.relative_to(root)))
+          print("Scoped static source screen passed; not a security guarantee.")
+          PY
+      - uses: gradle/actions/wrapper-validation@v4
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.7.1
+      - name: Repeat prior test-only bridge adaptation
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("terra-source/terra2-engine/platforms/bukkit/common/src/main/java/com/dfsek/terra/bukkit/bedrock/BedrockPreviewBridge.java")
+          s=p.read_text()
+          old='call(materialBuilder,"ambientOcclusion",true);'
+          new='try { call(materialBuilder,"ambientOcclusionExponent",1.0f); } catch(NoSuchMethodException oldApi) { call(materialBuilder,"ambientOcclusion",true); }'
+          assert s.count(old)==1
+          s=s.replace(old,new)
+          # Geyser's official 2.13 API removal documents full_block geometry
+          # as the semantic replacement for the deprecated unitCube(true).
+          old='call(componentsBuilder,"unitCube",true);'
+          new='Object geometryBuilder=call(transport.type("org.geysermc.geyser.api.block.custom.component.GeometryComponent"),"builder");call(geometryBuilder,"identifier","minecraft:geometry.full_block");call(componentsBuilder,"geometry",call(geometryBuilder,"build"));'
+          assert s.count(old)==1
+          p.write_text(s.replace(old,new))
+          print("API compatibility probe: ambient occlusion exponent and documented full block geometry.")
+          PY
+      - name: Rebuild and unit tests
+        working-directory: terra-source/terra2-engine
+        run: gradle --no-daemon --stacktrace :platforms:bukkit:build :common:implementation:terra2-core:test :common:implementation:vanilla-adapter:test :platforms:bukkit:common:test :platforms:bukkit:nms:test :common:implementation:base:test
+      - name: Synthetic server boot (not generator gameplay)
+        env:
+          TARGET_MC: ${{ matrix.mc }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, importlib.util, os, shutil, tempfile
+          from pathlib import Path
+          spec=importlib.util.spec_from_file_location("stack","scripts/stable-stack.py")
+          stack=importlib.util.module_from_spec(spec);spec.loader.exec_module(stack)
+          base=stack.base;base.scan_jar=stack.strict_scan
+          out=Path("test-output").resolve();out.mkdir(exist_ok=True)
+          report=out/"own-report.txt";report.write_text("Clean reconstruction from pinned public code; no production data.\n")
+          p=Path("terra-source/terra2-engine/platforms/bukkit/build/libs/Terra2-bukkit-7.4.1-BETA.jar").resolve()
+          stack.strict_scan(p)
+          name=stack.descriptor_name(p)
+          base.note(report,"Rebuilt "+name+" SHA-256="+hashlib.sha256(p.read_bytes()).hexdigest())
+          with tempfile.TemporaryDirectory(prefix="own-fixture-") as tmp:
+              server=Path(tmp); plugs=server/"plugins";plugs.mkdir()
+              mc=os.environ["TARGET_MC"]
+              builds=base.api("https://fill.papermc.io/v3/projects/paper/versions/"+mc+"/builds","fill.papermc.io")
+              rank={"stable":3,"beta":2,"alpha":1}
+              build=max([b for b in builds if b.get("downloads",{}).get("server:default",{}).get("checksums",{}).get("sha256")],key=lambda b:(rank.get(b["channel"].casefold(),0),b["id"]))["id"]
+              base.paper(server,mc,build,report)
+              shutil.copyfile(p,plugs/(name+".jar"))
+              names=[name]
+              
+              base.prepare(server,names,False)
+              base.run(server,report,out/"own-console.log",names,False)
+          PY
+      - name: Report screened result
+        if: always()
+        run: |
+          for f in test-output/*report.txt; do if test -f "$f"; then cat "$f"; fi; done
+          python3 - <<'PY'
+          import importlib.util,re
+          from pathlib import Path
+          spec=importlib.util.spec_from_file_location("s","scripts/stable-stack.py")
+          s=importlib.util.module_from_spec(spec);spec.loader.exec_module(s)
+          for p in Path("test-output").glob("*console.log"):
+              print("DIAGNOSTICS",p.name)
+              for l in p.read_text(errors="replace").splitlines():
+                  if re.search(r"ERROR|WARN|Exception|Enabling |Disabling |Done \(|ZioIA:.*ativa=",l) and not s.base.SENSITIVE.search(l):print(l)
+          PY
