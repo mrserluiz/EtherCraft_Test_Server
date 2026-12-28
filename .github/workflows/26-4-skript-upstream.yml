@@ -1,0 +1,90 @@
+name: TestLab — Skript upstream 26.4 support probe
+on:
+  push:
+    branches: [compat-lab-20261228]
+    paths: [".github/workflows/26-4-skript-upstream.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: ethercraft-26-4-skript-source
+  cancel-in-progress: false
+jobs:
+  source-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          repository: SkriptLang/Skript
+          ref: 72c740067ca37fce2f975a3f3be0ebc182911660
+          path: upstream-skript
+          submodules: true
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: "9.8.2"
+          cache-disabled: true
+      - name: Verify source identity and static IOC screen
+        run: |
+          test "$(git -C upstream-skript rev-parse HEAD)" = "72c740067ca37fce2f975a3f3be0ebc182911660"
+          python3 - <<'PY'
+          import hashlib, pathlib, zipfile
+          root = pathlib.Path("upstream-skript")
+          marker = b"com/thiccindustries/debugger"
+          for p in root.rglob("*.jar"):
+              if p.is_symlink():
+                  raise SystemExit("Unexpected JAR symlink")
+              with zipfile.ZipFile(p) as z:
+                  if any(marker.decode() in n.lower().replace("\\", "/") for n in z.namelist()):
+                      raise SystemExit("Upstream checked-in archive rejected")
+              print(p.relative_to(root), hashlib.sha256(p.read_bytes()).hexdigest())
+          PY
+      - name: Build unreleased upstream source for lab only
+        working-directory: upstream-skript
+        run: gradle --no-daemon jar
+      - name: Test self-built candidate on pinned Paper 26.4.1
+        run: |
+          python3 - <<'PY'
+          import hashlib, importlib.util, os, pathlib, shutil, sys
+          spec = importlib.util.spec_from_file_location("fixture", pathlib.Path("scripts/plugin-compat.py"))
+          f = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(f)
+          matches = list(pathlib.Path("upstream-skript/build/libs").glob("Skript-*.jar"))
+          if len(matches) != 1:
+              raise SystemExit("Expected one self-built Bukkit plugin JAR")
+          candidate = matches[0].resolve()
+          f.scan_jar(candidate)
+          original = f.modrinth
+          def install(plugins, name, mc, report):
+              if name != "Skript":
+                  return original(plugins, name, mc, report)
+              out = plugins / "Skript.jar"
+              shutil.copyfile(candidate, out)
+              f.note(report, "Unreleased Skript source PR 8991; commit 72c740067ca37fce2f975a3f3be0ebc182911660; SHA-256=" + hashlib.sha256(out.read_bytes()).hexdigest())
+          f.modrinth = install
+          f.PROFILES["upstream-skript"] = ("26.4.1", 91, ("Skript",), False)
+          sys.argv = ["fixture", "upstream-skript"]
+          raise SystemExit(f.main())
+          PY
+      - name: Summary
+        if: always()
+        run: |
+          if [ -f test-output/compat-report.txt ]; then
+            cat test-output/compat-report.txt >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: skript-source-probe
+          path: |
+            test-output/compat-report.txt
+            test-output/compat-diagnostics.txt
+          if-no-files-found: warn
+          retention-days: 3
