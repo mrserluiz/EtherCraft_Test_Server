@@ -59,8 +59,14 @@ jobs:
           stack=runpy.run_path("scripts/stable-stack.py")
           root,expected=("upstream-skript","72c740067ca37fce2f975a3f3be0ebc182911660") if os.environ["PROFILE"]=="skript-addons-fixed" else ("upstream-bk","dee2fd3828c6120fc9254b58b789c90cfd0b61dc")
           assert subprocess.check_output(["git","-C",root,"rev-parse","HEAD"],text=True).strip()==expected
+          import zipfile
           for jar in Path(root).rglob("*.jar"):
-              stack["strict_scan"](jar)
+              with zipfile.ZipFile(jar) as archive:
+                  is_plugin = any(n in archive.namelist() for n in ("plugin.yml","paper-plugin.yml"))
+              if is_plugin:
+                  stack["strict_scan"](jar)
+              else:
+                  print("Non-plugin source dependency; not installed in Paper:", jar)
               print(jar,hashlib.sha256(jar.read_bytes()).hexdigest())
           PY
       - name: Compile exact official Skript PR
@@ -150,7 +156,13 @@ jobs:
                   import hashlib, shutil
                   folder,pattern,commit=source_builds[label]
                   matches=[p for p in Path(folder).rglob(pattern) if not any(s in p.name.lower() for s in ("sources","javadoc","plain","original","api"))]
-                  matches=[p for p in matches if m.stack.descriptor_name(p)=={"Skript":"Skript","BKCommonLib":"BKCommonLib"}[label]]
+                  import zipfile
+                  def runtime_candidate(p):
+                      with zipfile.ZipFile(p) as z:
+                          if not any(n in z.namelist() for n in ("plugin.yml","paper-plugin.yml")):
+                              return False
+                      return m.stack.descriptor_name(p)=={"Skript":"Skript","BKCommonLib":"BKCommonLib"}[label]
+                  matches=[p for p in matches if runtime_candidate(p)]
                   if len(matches)!=1: raise RuntimeError("Expected unique runtime JAR: "+str([p.name for p in matches]))
                   m.f.scan_jar(matches[0])
                   shutil.copyfile(matches[0],plugs/(label+".jar"))
