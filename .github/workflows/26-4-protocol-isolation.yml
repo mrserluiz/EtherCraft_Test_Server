@@ -37,10 +37,10 @@ jobs:
           # Official published ViaVersion beta, exact Modrinth identity.
           f.PUBLIC["ViaVersion"] = ("P1OZGk5p", "1pHnnvih")
           f.PROFILES.update({
-              "via-only": ("26.4.1", 91, ("ViaVersion",), False),
-              "geyser-only": ("26.4.1", 91, (), True),
-              "craftengine-only": ("26.4.1", 91, ("CraftEngine",), False),
-              "protocol-stack": ("26.4.1", 91, ("ViaVersion", "CraftEngine", "packetevents"), True)
+              "via-only": ("26.4.1", 93, ("ViaVersion",), False),
+              "geyser-only": ("26.4.1", 93, (), True),
+              "craftengine-only": ("26.4.1", 93, ("CraftEngine",), False),
+              "protocol-stack": ("26.4.1", 93, ("ViaVersion", "CraftEngine", "packetevents"), True)
           })
           sys.argv = ["fixture", os.environ["PROFILE"]]
           raise SystemExit(f.main())
