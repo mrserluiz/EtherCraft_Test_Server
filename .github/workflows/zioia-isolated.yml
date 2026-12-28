@@ -110,7 +110,7 @@ jobs:
                           p.terminate()
                           try:p.wait(timeout=15)
                           except subprocess.TimeoutExpired:p.kill();p.wait(timeout=10)
-                  PY
+          PY
       - name: Show filtered synthetic diagnostic markers
         if: always()
         run: |
