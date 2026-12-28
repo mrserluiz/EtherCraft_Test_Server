@@ -1,0 +1,39 @@
+name: TestLab — Multiverse and Essentials world migration
+on:
+  push:
+    branches: [compat-lab-20261228]
+    paths:
+      - ".github/workflows/world-stack.yml"
+      - "scripts/world-stack.py"
+permissions:
+  contents: read
+jobs:
+  world-migration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Run disposable world migration and restore
+        run: python3 scripts/world-stack.py
+      - name: Filter synthetic diagnostics
+        if: always()
+        run: |
+          if [ -f test-output/world-stack.txt ]; then cat test-output/world-stack.txt >> "$GITHUB_STEP_SUMMARY"; fi
+          for f in test-output/*.log; do
+            [ -f "$f" ] || continue
+            echo "--- $(basename "$f") ---"
+            grep -Ei 'lab_world|TESTLAB_WORLD_MARKER_OK|ERROR|Exception|Enabling |Disabling |Done \(' "$f" | grep -Evi 'password|token|credential|secret|private.key|authorization|api.key|bearer|device.code' | tail -40 || true
+          done
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: synthetic-world-migration-summary
+          path: test-output/world-stack.txt
+          retention-days: 3
+          if-no-files-found: warn
