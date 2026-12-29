@@ -16,7 +16,7 @@ jobs:
       max-parallel: 5
       matrix:
         mc: ['26.4.1']
-        profile: ["geyser-only-control","geyser-cloud-patched"]
+        profile: ["rollback","rollback-version-probe"]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -151,6 +151,7 @@ jobs:
           m.PROFILES["rollback-latest"]=m.PROFILES["rollback"]
           m.PROFILES["geyser-debug-control"]=m.PROFILES["geyser-only-control"]
           m.PROFILES["geyser-cloud-patched"]=m.PROFILES["geyser-only-control"]
+          m.PROFILES["rollback-version-probe"]=m.PROFILES["rollback"]
           profile=os.environ["PROFILE"]
           if profile=="geyser-debug-control":
               original_prepare=m.f.prepare
@@ -273,7 +274,45 @@ jobs:
                   pid, vid=m.f.PUBLIC[label]
                   info=m.f.api("https://api.modrinth.com/v2/version/"+vid,"api.modrinth.com")
                   m.f.note(report,"EXACT_METADATA "+label+" "+mc+"="+str(mc in info["game_versions"])+"; declared="+",".join(info["game_versions"]))
-                  return dl_orig(plugs,label,mc,report)
+                  result=dl_orig(plugs,label,mc,report)
+                  if label=="InventoryRollbackPlus" and profile=="rollback-version-probe":
+                      import zipfile, struct, hashlib
+                      jar=plugs/(label+".jar")
+                      tmp=jar.with_suffix(".tmp")
+                      target="com/nuclyon/technicallycoded/inventoryrollback/bukkitversion/MCVersion.class"
+                      with zipfile.ZipFile(jar) as src, zipfile.ZipFile(tmp,"w") as dst:
+                          assert target in src.namelist()
+                          assert not any(re.match(r"META-INF/.*\\.(SF|RSA|DSA|EC)$",n,re.I) for n in src.namelist())
+                          for entry in src.infolist():
+                              data=src.read(entry)
+                              if entry.filename==target:
+                                  count=struct.unpack_from(">H",data,8)[0]
+                                  pos=10; pool={}; strings=[]; i=1
+                                  while i<count:
+                                      start=pos; tag=data[pos]; pos+=1
+                                      if tag==1:
+                                          n=struct.unpack_from(">H",data,pos)[0]; pos+=2
+                                          pool[i]=data[pos:pos+n]; pos+=n
+                                      elif tag in (3,4,9,10,11,12,17,18): pos+=4
+                                      elif tag in (5,6): pos+=8; i+=1
+                                      elif tag in (7,8,16,19,20):
+                                          if tag==8: strings.append((pos,struct.unpack_from(">H",data,pos)[0]))
+                                          pos+=2
+                                      elif tag==15: pos+=3
+                                      else: raise RuntimeError("Unknown constant pool tag")
+                                      i+=1
+                                  hits=[p for p,k in strings if pool.get(k)==b"v26_4"]
+                                  assert len(hits)==1
+                                  buf=bytearray(data)
+                                  struct.pack_into(">H",buf,hits[0],count)
+                                  struct.pack_into(">H",buf,8,count+1)
+                                  value=b"v26_4_1"
+                                  data=bytes(buf[:pos])+b"\\x01"+struct.pack(">H",len(value))+value+bytes(buf[pos:])
+                              dst.writestr(entry,data)
+                      tmp.replace(jar)
+                      m.f.scan_jar(jar)
+                      m.f.note(report,"EXPERIMENTAL single-version enum name probe; 26.4 alias replaced for this fixture only; SHA256="+hashlib.sha256(jar.read_bytes()).hexdigest())
+                  return result
               url="https://github.com/EssentialsX/Essentials/releases/download/2.22.1/"+label+"-2.22.1.jar"
               m.f.download(url,{"github.com","release-assets.githubusercontent.com","objects.githubusercontent.com"},essentials[label],"sha256",plugs/(label+".jar"),True)
               m.f.note(report,label+" 2.22.1 SHA-256="+essentials[label])
