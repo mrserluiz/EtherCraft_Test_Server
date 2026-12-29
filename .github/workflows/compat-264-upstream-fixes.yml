@@ -16,7 +16,7 @@ jobs:
       max-parallel: 5
       matrix:
         mc: ['26.4.1']
-        profile: ["skript-core-control","skript-addons-no-particle","skript-addons-fixed","skript-legacy-metrics","bk-transport-fixed","craftengine-update","geyser-update","bridge-update","geyser-only-control","geyser-via-control","rollback"]
+        profile: ["rollback","rollback-latest","geyser-only-control","geyser-debug-control"]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -126,7 +126,16 @@ jobs:
           m.PROFILES.update(json.loads("{\"skript-addons-fixed\":[[\"Skript\",\"SkBee\",\"Skript-LuckPerms\",\"Skript-Particle\",\"Skript-Reflect\",\"Skript-Variables\",\"Skript-WorldEdit\",\"Skript-YAML\",\"WorldEdit\",\"LuckPerms\"],false],\"bk-transport-fixed\":[[\"BKCommonLib\",\"TrainCarts\",\"WorldEdit\",\"Multiverse-Core\"],false],\"craftengine-update\":[[\"CraftEngine\"],false],\"geyser-update\":[[\"ViaVersion\",\"packetevents\"],true],\"bridge-update\":[[\"ViaVersion\",\"packetevents\",\"CraftEngine\"],true]}"))
           m.PROFILES.update({"skript-core-control":(["Skript"],False),"skript-addons-no-particle":(["Skript","SkBee","Skript-LuckPerms","Skript-Reflect","Skript-Variables","Skript-WorldEdit","Skript-YAML","WorldEdit","LuckPerms"],False),"geyser-only-control":([],True),"geyser-via-control":(["ViaVersion"],True)})
           m.PROFILES["skript-legacy-metrics"]=m.PROFILES["skript-addons-fixed"]
+          m.PROFILES["rollback-latest"]=m.PROFILES["rollback"]
+          m.PROFILES["geyser-debug-control"]=m.PROFILES["geyser-only-control"]
           profile=os.environ["PROFILE"]
+          if profile=="geyser-debug-control":
+              original_prepare=m.f.prepare
+              def prepare(server,names,crossplay):
+                  original_prepare(server,names,crossplay)
+                  cfg=server/"plugins/Geyser-Spigot/config.yml"
+                  cfg.write_text(cfg.read_text().replace("debug-mode: false","debug-mode: true"))
+              m.f.prepare=prepare
           if profile in ("craftengine-update","bridge-update"):
               m.CANDIDATES["CraftEngine"]=("craftengine","26.12.2",None)
           source_builds={}
@@ -179,7 +188,7 @@ jobs:
                           for i in sorted(selected):
                               line=lines[i]
                               if re.search(r"token|password|secret|private.key|https?://",line,re.I): continue
-                              dest.write(line+"\\n")
+                              dest.write(line+"\n")
           m.main=diagnostic_main
           essentials={
            "EssentialsX":"0ca91cd8bdc0f05cdfa38f3d891bb51638f499ed02448259d5d677f566e0347f",
@@ -188,6 +197,14 @@ jobs:
           github_candidates=json.loads("{\"Vault\":[\"MilkBowl/Vault\",\"1.7.3\",\"Vault\\\\.jar\"],\"ProtocolLib\":[\"dmulloy2/ProtocolLib\",\"dev-build\",\"ProtocolLib\\\\.jar\"],\"Skript-Reflect\":[\"SkriptLang/skript-reflect\",\"v2.6.3\",\"skript-reflect[-_]?2\\\\.6\\\\.3\\\\.jar\"],\"Skript-YAML\":[\"Sashie/skript-yaml\",\"v1.7.2\",\"skript-yaml[-_]?1\\\\.7\\\\.2\\\\.jar\"]}")
           select_orig=m.select; dl_orig=m.f.modrinth
           def select(label):
+              if label=="InventoryRollbackPlus" and profile=="rollback-latest":
+                  slug=m.CANDIDATES[label][0]
+                  project=m.f.api("https://api.modrinth.com/v2/project/"+slug,"api.modrinth.com")
+                  versions=m.f.api("https://api.modrinth.com/v2/project/"+project["id"]+"/version","api.modrinth.com")
+                  candidates=[v for v in versions if m.MC in v.get("game_versions",[]) and set(v.get("loaders",[])) & {"paper","spigot","bukkit"} and v["project_id"]==project["id"]]
+                  if not candidates: raise RuntimeError("No upstream artifact explicitly declares "+m.MC)
+                  v=max(candidates,key=lambda v:v["date_published"])
+                  return project["id"],v["id"]
               if label in source_builds: return ("official-source",source_builds[label][2])
               if label in essentials: return ("EssentialsX/Essentials","2.22.1")
               if label in github_candidates: return tuple(github_candidates[label][:2])
@@ -240,7 +257,7 @@ jobs:
           m.f.modrinth=download
           old_geyser=m.f.geyser_plugin
           def geyser_current(plugs,project,version,build,name,report):
-              if project=="geyser" and profile in ("geyser-update","bridge-update","geyser-only-control","geyser-via-control"):
+              if project=="geyser" and profile in ("geyser-update","bridge-update","geyser-only-control","geyser-via-control","geyser-debug-control"):
                   base="https://download.geysermc.org/v2/projects/geyser/versions/latest/builds/latest"
                   info=m.f.api(base,"download.geysermc.org")
                   actual=info["build"]
