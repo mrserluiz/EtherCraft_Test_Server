@@ -16,7 +16,7 @@ jobs:
       max-parallel: 5
       matrix:
         mc: ['26.4.1']
-        profile: ["rollback","rollback-version-probe"]
+        profile: ["rollback-version-probe","geyser-cloud-patched"]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -124,7 +124,7 @@ jobs:
           git rev-parse HEAD
           git -C ../upstream-cloud rev-parse HEAD
           printf '\nincludeBuild("../upstream-cloud")\n' >> settings.gradle.kts
-          bash gradlew --no-daemon --stacktrace :bootstrap:spigot:shadowJar
+          bash gradlew --no-daemon --stacktrace :spigot:shadowJar
       - name: Execute synthetic comparison
         env:
           TARGET_MC: ${{ matrix.mc }}
@@ -318,6 +318,15 @@ jobs:
               m.f.note(report,label+" 2.22.1 SHA-256="+essentials[label])
           m.f.modrinth=download
           old_geyser=m.f.geyser_plugin
+          if profile=="rollback-version-probe":
+              original_run=m.f.run
+              def run_serialization(server,report,logpath,names,crossplay):
+                  original_run(server,report,logpath,names,crossplay)
+                  log=logpath.read_text(errors="replace")
+                  if not re.search(r"Tests completed: 5, Skipped: 0, Failed: 0",log) or "Test failed with exception" in log:
+                      raise RuntimeError("InventoryRollbackPlus built-in serialization tests not proven")
+                  m.f.note(report,"PASS: five upstream serialization self-tests; NOT player backup/restore")
+              m.f.run=run_serialization
           def geyser_current(plugs,project,version,build,name,report):
               if project=="geyser" and profile=="geyser-cloud-patched":
                   import shutil, hashlib, zipfile
