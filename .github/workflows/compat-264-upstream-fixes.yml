@@ -16,7 +16,7 @@ jobs:
       max-parallel: 5
       matrix:
         mc: ['26.4.1']
-        profile: ["rollback","rollback-latest","geyser-only-control","geyser-debug-control"]
+        profile: ["geyser-only-control","geyser-cloud-patched"]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -103,6 +103,28 @@ jobs:
           }
           GRADLE
           gradle --no-daemon --stacktrace -I "$RUNNER_TEMP/mojang-repository.init.gradle" shadowJar
+      - uses: actions/checkout@v4
+        if: matrix.profile == 'geyser-cloud-patched'
+        with:
+          repository: GeyserMC/Geyser
+          ref: d34130ba123c4a6e9a3b7bde2c8180faf1b56f7e
+          path: upstream-geyser
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        if: matrix.profile == 'geyser-cloud-patched'
+        with:
+          repository: nalart11/cloud-minecraft
+          ref: 0f0700efc48332de8a59d9badb9b14ace776a0de
+          path: upstream-cloud
+          persist-credentials: false
+      - name: Build Geyser with pinned Cloud PR 175
+        if: matrix.profile == 'geyser-cloud-patched'
+        working-directory: upstream-geyser
+        run: |
+          git rev-parse HEAD
+          git -C ../upstream-cloud rev-parse HEAD
+          printf '\nincludeBuild("../upstream-cloud")\n' >> settings.gradle.kts
+          bash gradlew --no-daemon --stacktrace :bootstrap:spigot:shadowJar
       - name: Execute synthetic comparison
         env:
           TARGET_MC: ${{ matrix.mc }}
@@ -128,6 +150,7 @@ jobs:
           m.PROFILES["skript-legacy-metrics"]=m.PROFILES["skript-addons-fixed"]
           m.PROFILES["rollback-latest"]=m.PROFILES["rollback"]
           m.PROFILES["geyser-debug-control"]=m.PROFILES["geyser-only-control"]
+          m.PROFILES["geyser-cloud-patched"]=m.PROFILES["geyser-only-control"]
           profile=os.environ["PROFILE"]
           if profile=="geyser-debug-control":
               original_prepare=m.f.prepare
@@ -257,6 +280,17 @@ jobs:
           m.f.modrinth=download
           old_geyser=m.f.geyser_plugin
           def geyser_current(plugs,project,version,build,name,report):
+              if project=="geyser" and profile=="geyser-cloud-patched":
+                  import shutil, hashlib, zipfile
+                  jars=[]
+                  for p in Path("upstream-geyser/bootstrap/spigot/build/libs").glob("*.jar"):
+                      with zipfile.ZipFile(p) as z:
+                          if "plugin.yml" in z.namelist() and not any(x in p.name.lower() for x in ("sources","javadoc","plain","original")): jars.append(p)
+                  if len(jars)!=1: raise RuntimeError("Expected unique Geyser runtime JAR: "+str(jars))
+                  m.f.scan_jar(jars[0])
+                  shutil.copyfile(jars[0],plugs/(name+".jar"))
+                  m.f.note(report,"EXPERIMENTAL Geyser Cloud PR175 SHA256="+hashlib.sha256(jars[0].read_bytes()).hexdigest())
+                  return
               if project=="geyser" and profile in ("geyser-update","bridge-update","geyser-only-control","geyser-via-control","geyser-debug-control"):
                   base="https://download.geysermc.org/v2/projects/geyser/versions/latest/builds/latest"
                   info=m.f.api(base,"download.geysermc.org")
