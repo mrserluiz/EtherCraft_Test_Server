@@ -107,8 +107,9 @@ jobs:
         if: matrix.profile == 'geyser-cloud-patched' || matrix.profile == 'rollback-geyser-patched'
         with:
           repository: GeyserMC/Geyser
-          ref: d34130ba123c4a6e9a3b7bde2c8180faf1b56f7e
+          ref: 1e292fe20d4a38bf5230cb49df1ebfa85af50a12
           path: upstream-geyser
+          submodules: recursive
           persist-credentials: false
       - uses: actions/checkout@v4
         if: matrix.profile == 'geyser-cloud-patched' || matrix.profile == 'rollback-geyser-patched'
@@ -197,11 +198,7 @@ jobs:
               if m.BRIG.search(log): m.f.note(m.REPORT,"DEGRADED: Brigadier command registration/suggestions")
               return m.orig_check(log,names,crossplay)
           m.f.check_output=check
-          # Geyser explicitly falls back to Bukkit commands for this known warning.
-          # Preserve diagnostics; only exempt the exact Geyser fallback line.
-          if profile=="rollback-geyser-stock":
-              m.f.COMPAT_WARNING=re.compile(r"^(?![^\n]*\[Geyser-Spigot\][^\n]*Failed to initialize Brigadier support, command suggestions will be limited: java\.lang\.ExceptionInInitializerError)[^\n]*(?:Failed to register Brigadier commands|Failed to initialize Brigadier support|ViaVersion does not have any compatible versions for this server version)",re.I|re.M)
-              m.f.note(m.REPORT,"POLICY: exact Geyser Brigadier fallback is degraded, not fatal; no Bedrock login certification")
+          m.f.COMPAT_WARNING=re.compile(r"Failed to register Brigadier commands|Failed to initialize Brigadier support|ViaVersion does not have any compatible versions for this server version",re.I)
           # Preserve exception frames in synthetic-only logs, without publishing server data.
           original_main=m.main
           def diagnostic_main():
