@@ -307,7 +307,7 @@ jobs:
                                   struct.pack_into(">H",buf,hits[0],count)
                                   struct.pack_into(">H",buf,8,count+1)
                                   value=b"v26_4_1"
-                                  data=bytes(buf[:pos])+b"\\x01"+struct.pack(">H",len(value))+value+bytes(buf[pos:])
+                                  data=bytes(buf[:pos])+bytes([1])+struct.pack(">H",len(value))+value+bytes(buf[pos:])
                               dst.writestr(entry,data)
                       tmp.replace(jar)
                       m.f.scan_jar(jar)
