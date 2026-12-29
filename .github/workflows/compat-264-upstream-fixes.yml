@@ -16,7 +16,7 @@ jobs:
       max-parallel: 5
       matrix:
         mc: ['26.4.1']
-        profile: ["rollback-version-probe"]
+        profile: ["rollback-version-probe","rollback-geyser-stock","rollback-geyser-patched","geyser-cloud-patched"]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -104,21 +104,21 @@ jobs:
           GRADLE
           gradle --no-daemon --stacktrace -I "$RUNNER_TEMP/mojang-repository.init.gradle" shadowJar
       - uses: actions/checkout@v4
-        if: matrix.profile == 'geyser-cloud-patched'
+        if: matrix.profile == 'geyser-cloud-patched' || matrix.profile == 'rollback-geyser-patched'
         with:
           repository: GeyserMC/Geyser
           ref: d34130ba123c4a6e9a3b7bde2c8180faf1b56f7e
           path: upstream-geyser
           persist-credentials: false
       - uses: actions/checkout@v4
-        if: matrix.profile == 'geyser-cloud-patched'
+        if: matrix.profile == 'geyser-cloud-patched' || matrix.profile == 'rollback-geyser-patched'
         with:
           repository: nalart11/cloud-minecraft
           ref: 0f0700efc48332de8a59d9badb9b14ace776a0de
           path: upstream-cloud
           persist-credentials: false
       - name: Build Geyser with pinned Cloud PR 175
-        if: matrix.profile == 'geyser-cloud-patched'
+        if: matrix.profile == 'geyser-cloud-patched' || matrix.profile == 'rollback-geyser-patched'
         working-directory: upstream-geyser
         run: |
           git rev-parse HEAD
@@ -152,6 +152,8 @@ jobs:
           m.PROFILES["geyser-debug-control"]=m.PROFILES["geyser-only-control"]
           m.PROFILES["geyser-cloud-patched"]=m.PROFILES["geyser-only-control"]
           m.PROFILES["rollback-version-probe"]=m.PROFILES["rollback"]
+          m.PROFILES["rollback-geyser-stock"]=(["InventoryRollbackPlus"],True)
+          m.PROFILES["rollback-geyser-patched"]=(["InventoryRollbackPlus"],True)
           profile=os.environ["PROFILE"]
           if profile=="geyser-debug-control":
               original_prepare=m.f.prepare
@@ -275,7 +277,7 @@ jobs:
                   info=m.f.api("https://api.modrinth.com/v2/version/"+vid,"api.modrinth.com")
                   m.f.note(report,"EXACT_METADATA "+label+" "+mc+"="+str(mc in info["game_versions"])+"; declared="+",".join(info["game_versions"]))
                   result=dl_orig(plugs,label,mc,report)
-                  if label=="InventoryRollbackPlus" and profile=="rollback-version-probe":
+                  if label=="InventoryRollbackPlus" and profile in ("rollback-version-probe","rollback-geyser-stock","rollback-geyser-patched"):
                       import zipfile, struct, hashlib
                       jar=plugs/(label+".jar")
                       tmp=jar.with_suffix(".tmp")
@@ -318,7 +320,7 @@ jobs:
               m.f.note(report,label+" 2.22.1 SHA-256="+essentials[label])
           m.f.modrinth=download
           old_geyser=m.f.geyser_plugin
-          if profile=="rollback-version-probe":
+          if profile in ("rollback-version-probe","rollback-geyser-stock","rollback-geyser-patched"):
               original_run=m.f.run
               def run_serialization(server,report,logpath,names,crossplay):
                   original_run(server,report,logpath,names,crossplay)
@@ -341,7 +343,7 @@ jobs:
                       m.f.note(report,"PASS: synthetic PlayerData "+phase+"; not live player restoration")
               m.f.run=run_serialization
           def geyser_current(plugs,project,version,build,name,report):
-              if project=="geyser" and profile=="geyser-cloud-patched":
+              if project=="geyser" and profile in ("geyser-cloud-patched","rollback-geyser-patched"):
                   import shutil, hashlib, zipfile
                   jars=[]
                   for p in Path("upstream-geyser/bootstrap/spigot/build/libs").glob("*.jar"):
