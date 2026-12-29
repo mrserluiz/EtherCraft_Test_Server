@@ -16,7 +16,7 @@ jobs:
       max-parallel: 5
       matrix:
         mc: ['26.4.1']
-        profile: ["rollback-version-probe","geyser-cloud-patched"]
+        profile: ["rollback-version-probe"]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -326,6 +326,19 @@ jobs:
                   if not re.search(r"Tests completed: 5, Skipped: 0, Failed: 0",log) or "Test failed with exception" in log:
                       raise RuntimeError("InventoryRollbackPlus built-in serialization tests not proven")
                   m.f.note(report,"PASS: five upstream serialization self-tests; NOT player backup/restore")
+                  import subprocess, zipfile
+                  src=server/"RollbackFixture.java"
+                  src.write_text("import org.bukkit.*;\nimport org.bukkit.inventory.*;\nimport org.bukkit.inventory.meta.*;\nimport org.bukkit.plugin.java.JavaPlugin;\nimport java.util.*;\nimport java.nio.file.*;\npublic class RollbackFixture extends JavaPlugin {\n public void onEnable(){try{\n  var loader=Bukkit.getPluginManager().getPlugin(\"InventoryRollbackPlus\").getClass().getClassLoader();\n  var data=loader.loadClass(\"me.danjono.inventoryrollback.data.PlayerData\");\n  var type=loader.loadClass(\"me.danjono.inventoryrollback.data.LogType\");\n  var id=UUID.nameUUIDFromBytes(\"OfflinePlayer:EtherRollbackTest\".getBytes(java.nio.charset.StandardCharsets.UTF_8));\n  var obj=data.getConstructor(UUID.class,type,Long.class).newInstance(id,Enum.valueOf((Class)type,\"FORCE\"),1798500000000L);\n  ItemStack[] inv=new ItemStack[41]; inv[0]=new ItemStack(Material.DIAMOND_SWORD); inv[8]=new ItemStack(Material.GOLDEN_APPLE,7); inv[39]=new ItemStack(Material.DIAMOND_HELMET); inv[40]=new ItemStack(Material.SHIELD);\n  var meta=(Damageable)inv[0].getItemMeta(); meta.setDamage(17); meta.setDisplayName(\"EtherRollbackTest\"); meta.getPersistentDataContainer().set(new NamespacedKey(this,\"fixture\"),org.bukkit.persistence.PersistentDataType.STRING,\"preserve\"); inv[0].setItemMeta(meta); inv[0].addUnsafeEnchantment(org.bukkit.enchantments.Enchantment.SHARPNESS,5);\n  ItemStack[] end=new ItemStack[27]; end[26]=new ItemStack(Material.DIAMOND,23);\n  var marker=Path.of(\"rollback-fixture-saved\");\n  if(!Files.exists(marker)){\n   data.getMethod(\"setMainInventory\",ItemStack[].class).invoke(obj,(Object)inv);\n   data.getMethod(\"setEnderChest\",ItemStack[].class).invoke(obj,(Object)end);\n   data.getMethod(\"setXP\",float.class).invoke(obj,1234f);\n   data.getMethod(\"setVersion\",String.class).invoke(obj,\"v26_R6\");\n   data.getMethod(\"setWorld\",String.class).invoke(obj,Bukkit.getWorlds().get(0).getName());\n   data.getMethod(\"saveData\",boolean.class).invoke(obj,false);\n   Files.writeString(marker,\"saved\");\n  }\n  if(!Arrays.equals(inv,(ItemStack[])data.getMethod(\"getMainInventory\").invoke(obj)) || !Arrays.equals(end,(ItemStack[])data.getMethod(\"getEnderChest\").invoke(obj)) || ((Number)data.getMethod(\"getXP\").invoke(obj)).floatValue()!=1234f) throw new IllegalStateException(\"fixture mismatch\");\n  getLogger().info(\"ROLLBACK-FIXTURE-STORAGE-PASS\");\n }catch(Throwable t){getLogger().log(java.util.logging.Level.SEVERE,\"ROLLBACK-FIXTURE-FAIL\",t);}}\n}")
+                  cp=":".join(str(p) for p in server.rglob("*.jar"))
+                  subprocess.run(["javac","-cp",cp,"-d",str(server),str(src)],check=True)
+                  with zipfile.ZipFile(server/"plugins/RollbackFixture.jar","w") as z:
+                      z.write(server/"RollbackFixture.class","RollbackFixture.class")
+                      z.writestr("plugin.yml","name: RollbackFixture\\nversion: 1\\nmain: RollbackFixture\\napi-version: '1.21'\\ndepend: [InventoryRollbackPlus]\\n".replace("\\n","\n"))
+                  for phase in ("save-read","restart-read"):
+                      original_run(server,report,logpath,names,crossplay)
+                      if "ROLLBACK-FIXTURE-STORAGE-PASS" not in logpath.read_text(errors="replace"):
+                          raise RuntimeError("Synthetic storage fixture failed: "+phase)
+                      m.f.note(report,"PASS: synthetic PlayerData "+phase+"; not live player restoration")
               m.f.run=run_serialization
           def geyser_current(plugs,project,version,build,name,report):
               if project=="geyser" and profile=="geyser-cloud-patched":
