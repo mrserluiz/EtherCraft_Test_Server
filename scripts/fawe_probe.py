@@ -16,7 +16,17 @@ def main():
     select_official = q.m.select
     download_official = q.f.modrinth
 
+    skript = os.environ.get("FAWE_PROFILE") == "skript"
     def download(folder, label, mc, report):
+        if skript and label == "Skript":
+            candidates = [p for p in Path("upstream-skript/build/libs").glob("Skript-*.jar")
+                          if not any(t in p.name.lower() for t in ("sources","javadoc","plain","original","api"))]
+            if len(candidates) != 1 or q.m.stack.descriptor_name(candidates[0]) != "Skript":
+                raise RuntimeError("Expected one Skript runtime")
+            q.f.scan_jar(candidates[0])
+            shutil.copyfile(candidates[0], folder / "Skript.jar")
+            q.emit(experimental=candidates[0].name, source="72c740067ca37fce2f975a3f3be0ebc182911660")
+            return
         if label != "FAWE":
             if label == "WorldEdit":
                 raise ValueError("Do not mix WorldEdit with FAWE")
@@ -58,6 +68,11 @@ def main():
 
     q.m.select = lambda label: ("local", "EC-P022") if label == "FAWE" else select_official(label)
     q.f.modrinth = download
+    if skript:
+        q.m.select = lambda label: ("local", label) if label in ("FAWE", "Skript") else select_official(label)
+        q.f.run = verify
+        os.environ["FOCUS"] = "FAWE,Skript,Skript-WorldEdit"
+        return q.main()
     q.f.run = check
     os.environ["FOCUS"] = "FAWE,WorldGuard"
     result = q.main()

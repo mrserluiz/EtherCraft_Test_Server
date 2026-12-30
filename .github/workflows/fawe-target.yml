@@ -32,7 +32,22 @@ jobs:
           test "$(git rev-parse HEAD)" = 6ecb089e5dcf3aab532c5a7411afd4df26b8b8ef
           python3 ../scripts/fawe_target.py
           bash gradlew --no-daemon :worldedit-bukkit:shadowJar
+      - uses: actions/checkout@v4
+        with:
+          repository: SkriptLang/Skript
+          ref: 72c740067ca37fce2f975a3f3be0ebc182911660
+          path: upstream-skript
+          submodules: recursive
+          persist-credentials: false
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '9.8.2'
+      - run: |
+          test "$(git rev-parse HEAD)" = 72c740067ca37fce2f975a3f3be0ebc182911660
+          gradle --no-daemon jar
+        working-directory: upstream-skript
       - run: python3 -m pip install --target /tmp/ec-yaml PyYAML==6.0.3
       - run: python3 scripts/fawe_probe.py
         env:
+          FAWE_PROFILE: skript
           PYTHONPATH: /tmp/ec-yaml
