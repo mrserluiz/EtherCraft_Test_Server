@@ -32,7 +32,9 @@ def probe(server, report, path, labels, cross):
     script = server / "plugins/Skript/scripts/testlab-probe.sk"
     for phase in ("WRITE", "READ"):
         template = Path("scripts/particle.sk").read_text()
-        if mode:
+        if mode == "local":
+            template = Path("scripts/reflect-test.sk").read_text() + '        send "TESTLAB-SKRIPT-OK" to console\n'
+        elif mode:
             yaml = Path("scripts/yaml-test.sk").read_text()
             if mode == "upstream":
                 yaml = yaml.replace('            send "TESTLAB-SKRIPT-OK" to console', '')
@@ -46,9 +48,9 @@ def probe(server, report, path, labels, cross):
         finally:
             lines = path.read_text(errors="replace").splitlines()
             for line in lines:
-                if any(k in line for k in ("EC_REFLECT", "EC_STORE", "EC_VECTOR", "EC_CIRCLE", "testlab-probe.sk", "Can't understand", "WARN]")) and not q.f.SENSITIVE.search(line) and "://" not in line:
+                if any(k in line for k in ("[Skript]", "EC_REFLECT", "EC_STORE", "EC_VECTOR", "EC_CIRCLE", "testlab-probe.sk", "Can't understand", "WARN]")) and not q.f.SENSITIVE.search(line) and "://" not in line:
                     q.f.note(report, line[:220])
-        if not any(("EC_VECTOR_" if mode else "EC_CIRCLE_") + phase + "_OK" in line for line in lines):
+        if not any(("EC_STORE_" if mode == "local" else "EC_VECTOR_" if mode else "EC_CIRCLE_") + phase + "_OK" in line for line in lines):
             raise RuntimeError("Missing Particle marker")
         if mode == "upstream" and not any("EC_CIRCLE_" + phase + "_OK" in line for line in lines):
             raise RuntimeError("Missing Particle result")
@@ -66,6 +68,8 @@ q.f.modrinth = fetch
 q.m.select = lambda label: ("local", "legacy") if label == "Skript" or (label == "Skript-YAML" and mode == "upstream") else select(label)
 q.f.run = probe
 os.environ["FOCUS"] = "Skript,Skript-Particle,SkBee,LuckPerms,Skript-LuckPerms,Skript-Reflect,Skript-Variables,Skript-YAML"
+if mode == "local":
+    os.environ["FOCUS"] = "Skript,Skript-Reflect,Skript-Variables"
 if mode == "release":
     os.environ["FOCUS"] = "Skript,Skript-YAML"
 raise SystemExit(q.main())

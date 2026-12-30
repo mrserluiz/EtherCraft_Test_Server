@@ -5,8 +5,10 @@ import:
 command /testlabprobe:
     executable by: console
     trigger:
+        send "EC_REFLECT_START" to console
         set {_store} to SkriptVariableStore.INSTANCE
-        set {_value} to Integer.toHexString(255)
+        set {_value} to Integer.toHexString(255 as int)
+        send "EC_REFLECT_HEX=%{_value}%" to console
         if {_value} is not "ff":
             stop
         send "EC_REFLECT_PHASE_OK" to console
