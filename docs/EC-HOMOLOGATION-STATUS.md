@@ -166,3 +166,6 @@ A branch não fornece uma relação autoritativa dos 108 originais. Restam pelo 
 
 ### EssentialsXSpawn 2.22.1 — N2 sem patch
 [52792987008 / 163410786013](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52792987008/job/163410786013), commit 2e32b01, Paper 26.4.1 #93. Os três SHA-256 coincidem com EC-BASELINE.tsv. EssentialsXSpawn depende de EssentialsX. Três partidas e paradas limpas, duas com verificador sintético. A API armazenou e recuperou dois pontos com mundo, coordenadas, yaw e pitch distintos, inclusive com letras maiúsculas na consulta do grupo. Grupo ausente retornou o padrão. Conferência independente das coordenadas no spawn.yml após cada parada instrumentada. Não cobre teleporte ou respawn com jogador. EssentialsXChat permanece N1, aguarda chat real.
+
+### BreweryX 3.7.1 e BreweryXRecipes 1.1.0
+[52793426752 / 163412285285](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52793426752/job/163412285285), commit 1eba9ae, Paper 26.4.1 #93. N1 sem patch para a dupla, SHA-256 iguais aos do EC-BASELINE.tsv. Dependência BreweryX resolvida, status Java e encerramento limpo. O bloqueio de obtenção do Vault no job 163149559886 permanece independente. Próximo N2 deve validar leitura de receita sintética, persistência após reinício e resultado de preparo. Economia e interação de jogadores seguem pendentes.
