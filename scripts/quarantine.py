@@ -87,7 +87,8 @@ def chunky_probe(server, path, labels):
         for line in log.splitlines():
             if "Chunky" in line and not f.SENSITIVE.search(line):
                 f.note(REPORT, line[:190])
-        files = list((server / "plugins/Chunky/tasks").glob("*.properties"))
+        files = [p for p in server.rglob("*.properties") if "tasks" in p.parts and "chunky" in str(p).lower()]
+        emit(task_files=[str(p.relative_to(server)) for p in files])
         if len(files) != 1:
             raise RuntimeError("Expected one Chunky checkpoint")
         data = files[0].read_bytes()
