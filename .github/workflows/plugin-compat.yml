@@ -1,20 +1,17 @@
 name: TestLab — public plugin compatibility
 on:
-  push:
-    branches: [compat-lab-20261228]
-    paths:
-      - ".github/workflows/plugin-compat.yml"
-      - "scripts/plugin-compat.py"
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: isolated-plugin-fixture
+  group: ethercraft-sequential-lab
   cancel-in-progress: false
 jobs:
   compatibility:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
+      max-parallel: 1
       fail-fast: false
       matrix:
         profile: [stable-public-stack, experimental-public-stack, experimental-legacy-skript]
