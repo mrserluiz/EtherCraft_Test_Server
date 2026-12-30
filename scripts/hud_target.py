@@ -26,4 +26,38 @@ edit(next(Path("bootstrap/bukkit").rglob("BukkitBootstrapImpl.kt")), "MinecraftV
 
 impl = next(dst.rglob("NMSImpl.kt"))
 edit(impl, "readNbt(NbtAccounter.unlimitedHeap())", 'requireNotNull(readNbt(NbtAccounter.unlimitedHeap())) { "Missing component NBT" }')
-edit(impl, "server.commands.dispatcher", "server.commands.upstreamDispatcher")
+
+# Paper invokes COMMANDS for initial registration and resource reloads.
+edit(impl, "import net.minecraft.commands.CommandSourceStack",
+     "import io.papermc.paper.command.brigadier.CommandSourceStack")
+source = impl.read_text()
+start = source.index("    override fun registerCommand(")
+end = source.index("    override fun getFoliaAdaptedEntity", start)
+impl.write_text(source[:start] + """
+    private var lifecycleRegistered = false
+
+    override fun registerCommand(module: CommandModule<BetterCommandSource>) {
+        if (lifecycleRegistered) return
+        val bootstrap = BetterHudAPI.inst().bootstrap()
+        val plugin = bootstrap as Plugin
+        plugin.lifecycleManager.registerEventHandler(io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents.COMMANDS) { event ->
+            module.build { s: CommandSourceStack ->
+                when (val sender = s.sender) {
+                    is ConsoleCommandSender -> bootstrap.consoleSource()
+                    is Player -> BetterHudAPI.inst().playerManager.getHudPlayer(sender.uniqueId)
+                    else -> null
+                }
+            }.forEach { builder ->
+                val node = builder.build()
+                event.registrar().register(node)
+                plugin.logger.info("EC_HUD_COMMAND " + node.name)
+            }
+        }
+        lifecycleRegistered = true
+    }
+
+    override fun handleReloadCommand(module: CommandModule<BetterCommandSource>) {
+        registerCommand(module)
+    }
+
+""" + source[end:])

@@ -22,7 +22,7 @@ def download(folder, label, mc, report):
 def check(server, report, path, names, cross):
     for cycle in (1, 2):
         try:
-            run(server, report, path, names, cross, console_checks=("betterhud help",))
+            run(server, report, path, names, cross, console_checks=("betterhud help", "bh help"))
         finally:
             lines = path.read_text(errors="replace").splitlines()
             for line in lines:
@@ -36,7 +36,9 @@ def check(server, report, path, names, cross):
                 q.emit(pack=pack.name, assets=assets, metadata="pack.mcmeta" in z.namelist())
                 if assets and "pack.mcmeta" in z.namelist() and z.testzip() is None:
                     valid = True
-        if not valid or any("Unknown command" in line for line in lines):
+        commands = {line.split("EC_HUD_COMMAND ")[-1] for line in lines if "EC_HUD_COMMAND " in line}
+        q.emit(registered=sorted(commands))
+        if not valid or not {"betterhud", "bh"} <= commands or any("Unknown command" in line for line in lines):
             raise RuntimeError("Resource pack or command validation failed")
         q.emit(cycle=cycle, pack_integrity=True)
 
