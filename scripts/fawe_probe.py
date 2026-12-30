@@ -66,7 +66,7 @@ def main():
                 raise RuntimeError("Missing WorldGuard check")
             q.emit(verified=phase, components=["FAWE", "WorldGuard"])
 
-    q.m.select = lambda label: ("local", "EC-P023") if label == "FAWE" else select_official(label)
+    q.m.select = lambda label: ("local", "EC-P024") if label == "FAWE" else select_official(label)
     q.f.modrinth = download
     if os.environ.get("FAWE_PROFILE") == "terrain":
         def terrain(server, report, path, labels, cross):

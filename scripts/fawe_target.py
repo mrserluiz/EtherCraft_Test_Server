@@ -133,3 +133,18 @@ replace_one("PaperweightPlatformAdapter.java", re.escape("MathMan.longArrayLengt
 replace_one("PaperweightPlatformAdapter.java", re.escape("new LinkedList<>(Set.of(biomes))"),
             "new java.util.LinkedHashSet<>(java.util.Arrays.asList(biomes))")
 replace_one("PaperweightPlatformAdapter.java", r"int index = 0;\s*(?=for \(int y = 0; y < 16; y\+\+\) \{\s*for \(int z = 0; z < 16; z\+\+\) \{\s*for \(int x = 0; x < 16; x\+\+\) \{\s*BiomeType biomeType)", "")
+
+# EC-P024: the legacy chunk loop increments changes even if regenerateChunk
+# returns false. Use the region-aware platform adapter for default regeneration
+# on Bukkit worlds, retaining this session as the destination and its history.
+session = Path("worldedit-core/src/main/java/com/sk89q/worldedit/EditSession.java")
+text = session.read_text()
+signature = "public boolean regenerate(Region region, BiomeType biome, Long seed) {"
+assert text.count(signature) == 1
+session.write_text(text.replace(signature, signature + """
+        if (biome == null && seed == null && world != null
+                && world.getClass().getName().equals("com.sk89q.worldedit.bukkit.BukkitWorld")) {
+            boolean regenerated = world.regenerate(region, this);
+            flushQueue();
+            return regenerated;
+        }"""))

@@ -110,6 +110,7 @@ public final class TerrainProbe extends JavaPlugin {
                                 .filter(m -> m.getName().equals("regenerateChunk") && m.getParameterCount() == 4)
                                 .findFirst().orElseThrow().getDeclaringClass();
                         getLogger().info("regenerateChunk owner=" + owner.getName());
+                        getLogger().info("session world=" + edit.getWorld().getClass().getName());
                         mark("REGEN", edit.regenerate(new CuboidRegion(target, p, p)));
                     }
                     Bukkit.getScheduler().runTaskLater(this, () ->
