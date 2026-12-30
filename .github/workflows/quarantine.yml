@@ -2,7 +2,7 @@ name: TestLab sequential quarantine
 on:
   push:
     branches: [compat-lab-20261228]
-    paths: ['.github/workflows/quarantine.yml']
+    paths: ['scripts/quarantine-focus.txt']
   workflow_dispatch:
     inputs:
       focus:
@@ -26,6 +26,9 @@ jobs:
           distribution: temurin
           java-version: '25'
       - run: python3 -m pip install --target /tmp/ec-yaml PyYAML==6.0.3
+      - run: python3 -B scripts/test_quarantine.py
+        env:
+          PYTHONPATH: /tmp/ec-yaml
       - run: python3 scripts/quarantine.py
         env:
           PYTHONPATH: /tmp/ec-yaml

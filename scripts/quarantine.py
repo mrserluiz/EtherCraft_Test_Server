@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import shutil
 import tempfile
+import subprocess
 import zipfile
 import yaml
 from quarantine_sources import m
@@ -61,7 +62,11 @@ def main():
     OUT.mkdir(exist_ok=True)
     REPORT.write_text("")
     m.REPORT = REPORT
-    focus = set(filter(None, os.environ.get("FOCUS", "").split(",")))
+    selection = os.environ.get("FOCUS", "")
+    if not selection and os.environ.get("GITHUB_EVENT_NAME") == "push":
+        request = Path("scripts/quarantine-focus.txt")
+        selection = request.read_text().split("#")[0].strip() if request.exists() else ""
+    focus = {k.strip() for k in selection.split(",") if k.strip()}
     if focus - CATALOG:
         raise ValueError("Unknown focus label")
     emit(target=108, catalog=len(CATALOG), focus=sorted(focus), paper="26.4.1 #93")
@@ -120,20 +125,32 @@ def main():
                     f.run(server, REPORT, path, labels, cross)
                     emit(phase=phase, checks="passed", approval=False)
                     return True, None
-                except (RuntimeError, OSError, EOFError, TimeoutError) as exc:
+                except (RuntimeError, OSError, EOFError, subprocess.TimeoutExpired) as exc:
                     log = path.read_text(errors="replace") if path.exists() else ""
                     for line in log.splitlines():
                         if (f.ERROR.search(line) or f.COMPAT_WARNING.search(line) or
                                 re.search(r"Caused by:|Exception:|Unknown dependency|Disabling |\.jar[/~]", line)):
                             if not f.SENSITIVE.search(line) and "://" not in line:
                                 f.note(REPORT, "DIAG " + line[:350])
+                    startup = log.split("Stopping server")[0]
+                    issues = {}
+                    for k in active:
+                        pattern = re.escape(names[k]) + r"(?:\s|$)"
+                        if re.search(r"Disabling\s+" + pattern, startup, re.I):
+                            issues[k] = "disabled"
+                        elif re.search(r"Error occurred while enabling\s+" + pattern, startup, re.I):
+                            issues[k] = "enable-error"
+                        elif f.READY.search(startup) and not re.search(r"Enabling\s+" + pattern, startup, re.I):
+                            issues[k] = "missing-marker"
+                    emit(review=issues, phase=phase)
                     failed = suspect(log, active)
                     emit(phase=phase, checks="failed", ready=bool(f.READY.search(log)),
                          stopped="Stopping server" in log, error=type(exc).__name__, suspect=failed)
                     return False, failed
 
         if focus:
-            return 0 if boot(closure(focus, edges), "repair")[0] else 1
+            group = closure(focus, edges)
+            return 0 if boot(group, "repair")[0] and not any(missing[k] for k in group) else 1
         active = set(names)
         isolated = []
         while active:

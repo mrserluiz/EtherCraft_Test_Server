@@ -57,3 +57,9 @@ Bloquear implantação até completar inventário, testes funcionais, integraç�
 FAWE após EC-P020, comparar 163176725701 com 162942606967. Conferir assinaturas de ServerLevel, ChunkAccess, ProblemReporter e pós-processamento contra mappings da build alvo. Manter o adaptador dedicado. No workflow upstream-fixes, o disparo manual executa a matriz ampla. O push do arquivo executa o trio ViaVersion 1187.
 
 ViaVersion 5.13.3-SNAPSHOT+1187 isolado, job 163177931635, bloqueado pelo aviso de ausência de versões compatíveis mesmo com reconhecimento nativo 26.4.1 (779). O próprio log indica suporte a clientes mais novos e necessidade de ViaBackwards para antigos. Verificar protocolos exigidos no inventário pré-atualização e testar conexões reais separadamente do diagnóstico Brigadier. Preservar o controle negativo. Conferir jobs 163177931251, 163177931687 e 163176726455 na retomada.
+
+### [Triagem sequencial](EC-QUARENTENA.md)
+
+Primeiro [run 52727055178](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52727055178/job/163186876777) com catálogo parcial de 87 candidatos. Usar um único servidor por vez também nos reparos. Não repetir a matriz antiga por alteração.
+
+Resultados anteriores conferidos. Com ViaVersion 1187 a ponte oficial registrou falhas de Brigadier e aviso ViaVersion (163177931251). As pontes experimentais com 1185 e 1187 (163176726455 e 163177931687) continuaram bloqueadas pelo aviso de tradução. Investigar protocolos de cliente e testar sugestões reais. FAWE 163176725701 repetiu erros de compilação no construtor ServerLevel e no PaperweightPostProcessor. Não há binário experimental aprovado.
