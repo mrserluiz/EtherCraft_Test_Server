@@ -323,3 +323,13 @@ GitHub Releases consultado para Skript 2.17.2, sovdeeth/skript-particle v1.4.1 e
 - [52858219609 / 163632813889](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52858219609/job/163632813889) 0edcb3e, mesma revisão YAML recompilada ed05cff2ae7985d41bbfbd0463c0cb1444102101a76324cc35deb18c79a80e59. N2 experimental parcial para vetor YAML (2,3,5) e raio Particle após reinício. N1 no grupo para SkBee, LuckPerms, Skript-LuckPerms, Skript-Reflect e Skript-Variables, hashes individuais no log. Nenhum JAR publicado.
 
 Próximo ciclo deve testar operações de Reflect e Variables com esses addons antes de combinar a variante de Skript com WorldEdit. Renderização, permissões de jogador e scripts reais pendentes. Preservar controle YAML e verificar nova release antes de selecionar versão para instalação.
+
+## Reflect e Variables — persistência local no Paper 26.4.1 #93
+
+Skript 2.17.2 experimental com bStats legado 4edb87e2d1654a669577aebc66895077e06798d6bc5398c32f5462937041e91a. Reflect oficial v2.6.3 0b422b828e17aac9e8417b6876924c1dcc221f6a065fb0a21b00da07fc298877. Variables oficial 1.2.4-beta Modrinth FyzHi2w3 dda4871d4bacee4cb513ef6149101645dc54f4e34c3b10583a98747d562349e8 requer Skript. Suporte declarado até 26.3. Preservar 1.1.1-beta no índice original.
+
+- 52861076733 / 163642462052 e 52861560793 / 163644119739 falharam no comando sintético sem queda. Conversão Integer direta sem resultado com cast no segundo teste. Não atribuir causa ao addon sem isolar sintaxe.
+- [52861994438 / 163645617690](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52861994438/job/163645617690) trio isolado. UUID.fromString e toString, escrita pelo SkriptVariableStore, leitura nativa, recuperação após reinício, atualização nativa, leitura pelo addon e exclusão conferidas.
+- [52862527807 / 163647411249](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52862527807/job/163647411249) 9870d71. N2 experimental parcial no lote de oito. Alias ProbeInteger e parseInt seguidos de toHexString produziram ff para 255. Passaram também UUID, armazenamento, raio Particle e vetor YAML nas duas partidas. YAML e8b5504 recompilado 27ddec8899a8eb80532fd44735012d9404c4aad561c1cd5c258c8dfe8443badf. Demais hashes no log. Sem uso do editor web. Persistência fornecida pelo Skript, exclusão conferida em memória.
+
+Próximo lote deve integrar esta variante do Skript e addons com FAWE EC-P024 e Skript-WorldEdit. Não misturar os hashes de Skript do perfil fawe-target e particle. Não inferir aprovação de scripts reais ou interface externa.
