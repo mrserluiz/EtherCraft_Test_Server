@@ -16,7 +16,7 @@ jobs:
       max-parallel: 5
       matrix:
         mc: ['26.4.1']
-        profile: ["rollback-version-probe","rollback-geyser-stock","rollback-geyser-patched","geyser-cloud-patched"]
+        profile: ["fawe-stock-control","fawe-source-control","fawe-source-integrated"]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -126,6 +126,20 @@ jobs:
           git -C ../upstream-cloud rev-parse HEAD
           printf '\nincludeBuild("../upstream-cloud")\n' >> settings.gradle.kts
           bash gradlew --no-daemon --stacktrace :spigot:shadowJar
+      - uses: actions/checkout@v4
+        if: startsWith(matrix.profile, 'fawe-source-')
+        with:
+          repository: IntellectualSites/FastAsyncWorldEdit
+          ref: 6ecb089e5dcf3aab532c5a7411afd4df26b8b8ef
+          path: upstream-fawe
+          submodules: recursive
+          persist-credentials: false
+      - name: Build current upstream FAWE Paper artifact
+        if: startsWith(matrix.profile, 'fawe-source-')
+        working-directory: upstream-fawe
+        run: |
+          test "$(git rev-parse HEAD)" = 6ecb089e5dcf3aab532c5a7411afd4df26b8b8ef
+          bash gradlew --no-daemon --stacktrace :worldedit-bukkit:shadowJar
       - name: Execute synthetic comparison
         env:
           TARGET_MC: ${{ matrix.mc }}
@@ -155,6 +169,7 @@ jobs:
           m.PROFILES["rollback-version-probe"]=m.PROFILES["rollback"]
           m.PROFILES["rollback-geyser-stock"]=(["InventoryRollbackPlus"],True)
           m.PROFILES["rollback-geyser-patched"]=(["InventoryRollbackPlus"],True)
+          m.PROFILES.update({"fawe-stock-control":(["FAWE"],False),"fawe-source-control":(["FAWE"],False),"fawe-source-integrated":(["FAWE","WorldGuard","GriefPrevention","FastAsyncVoxelSniper","LuckPerms"],False)})
           profile=os.environ["PROFILE"]
           if profile=="geyser-debug-control":
               original_prepare=m.f.prepare
@@ -166,6 +181,8 @@ jobs:
           if profile in ("craftengine-update","bridge-update"):
               m.CANDIDATES["CraftEngine"]=("craftengine","26.12.2",None)
           source_builds={}
+          if profile.startswith("fawe-source-"):
+              source_builds["FAWE"]=("upstream-fawe/worldedit-bukkit/build/libs","*-Paper-*.jar","6ecb089e5dcf3aab532c5a7411afd4df26b8b8ef")
           if profile.startswith("skript-"):
               source_builds["Skript"]=("upstream-skript/build/libs","Skript-*.jar","72c740067ca37fce2f975a3f3be0ebc182911660")
           elif profile=="bk-transport-fixed":
@@ -253,7 +270,7 @@ jobs:
                       with zipfile.ZipFile(p) as z:
                           if not any(n in z.namelist() for n in ("plugin.yml","paper-plugin.yml")):
                               return False
-                      return m.stack.descriptor_name(p)=={"Skript":"Skript","BKCommonLib":"BKCommonLib"}[label]
+                      return m.stack.descriptor_name(p)=={"Skript":"Skript","BKCommonLib":"BKCommonLib","FAWE":"FastAsyncWorldEdit"}[label]
                   matches=[p for p in matches if runtime_candidate(p)]
                   if len(matches)!=1: raise RuntimeError("Expected unique runtime JAR: "+str([p.name for p in matches]))
                   m.f.scan_jar(matches[0])
