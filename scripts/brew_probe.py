@@ -32,7 +32,17 @@ def check(server, report, log, names, cross):
     rows.insert(start+1, "".join(indent + line for line in yaml.safe_dump(entry).splitlines(True)))
     recipes.write_text("".join(rows))
     for phase in ("WRITE", "READ"):
-        original(server, report, log, names + ["BrewProbe"], cross)
+        command = "breweryrecipe ECProbeApple" if phase == "WRITE" else "brewrp ecprobeapple"
+        original(server, report, log, names + ["BrewProbe"], cross,
+                 console_checks=(command, "brewrecipe ECMissingRecipe"))
+        lines = log.read_text(errors="replace").splitlines()
+        for line in lines:
+            if any(t in line.lower() for t in ("apple", "ecmissingrecipe", "boil time", " x3")) and not q.f.SENSITIVE.search(line):
+                q.f.note(report, line[:180])
+        checks = ("drink: ecprobeapple", "apple x3", "boil time: 4 min", "ecmissingrecipe' not found")
+        q.emit(recipe_checks=[any(t in line.lower() for line in lines) for t in checks])
+        if not all(any(t in line.lower() for line in lines) for t in checks):
+            raise RuntimeError("Recipe command output mismatch")
         if "[BrewProbe] EC_APPLE_" + phase not in log.read_text(errors="replace"):
             raise RuntimeError("Brew verification missing")
         q.emit(phase=phase, recipe="ECProbeApple", quality=8)
