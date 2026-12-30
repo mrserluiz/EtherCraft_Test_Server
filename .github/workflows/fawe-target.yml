@@ -1,8 +1,8 @@
-name: FAWE target compile only
+name: FAWE target isolated probe
 on:
   push:
     branches: [compat-lab-20261228]
-    paths: ['scripts/fawe_target.py', '.github/workflows/fawe-target.yml']
+    paths: ['scripts/fawe_target.py', 'scripts/fawe_probe.py', '.github/workflows/fawe-target.yml']
 permissions:
   contents: read
 concurrency:
@@ -31,4 +31,8 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = 6ecb089e5dcf3aab532c5a7411afd4df26b8b8ef
           python3 ../scripts/fawe_target.py
-          bash gradlew --no-daemon :worldedit-bukkit:adapters:adapter-26.4.1:compileJava
+          bash gradlew --no-daemon :worldedit-bukkit:shadowJar
+      - run: python3 -m pip install --target /tmp/ec-yaml PyYAML==6.0.3
+      - run: python3 scripts/fawe_probe.py
+        env:
+          PYTHONPATH: /tmp/ec-yaml

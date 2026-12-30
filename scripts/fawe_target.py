@@ -107,3 +107,8 @@ for fluid in ("LAVA", "WATER"):
     replace_one("PaperweightPostProcessor.java",
                 r"\(int\) replacedState.getState\(PropertyKey.LEVEL\) == 0 \? Fluids." + fluid + " : Fluids.FLOWING_" + fluid,
                 "Fluids." + fluid)
+
+# EC-P022. Exact world_version in Mojang's verified 26.4.1 version.json.
+replace_one("PaperweightAdapter.java",
+            r"if \(dataVersion != Constants.DATA_VERSION_MC_26_3\) \{[^{}]*\{[^{}]*\}[^{}]*\}",
+            'if (dataVersion != 5141) {\n            throw new RuntimeException("Expected 26.4.1 data version 5141");\n        }')
