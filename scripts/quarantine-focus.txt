@@ -1,1 +1,1 @@
-EssentialsX,EssentialsXChat,EssentialsXSpawn # integração Essentials 2.22.1
+BreweryX,BreweryXRecipes # dependência principal e receitas sem Vault opcional
