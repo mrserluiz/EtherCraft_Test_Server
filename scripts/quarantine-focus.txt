@@ -1,1 +1,1 @@
-BreweryX,BreweryXRecipes # dependência principal e receitas sem Vault opcional
+VeinMiner,VeinMinerEnchantment
