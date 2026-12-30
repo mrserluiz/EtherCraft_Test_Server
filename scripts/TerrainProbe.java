@@ -106,7 +106,11 @@ public final class TerrainProbe extends JavaPlugin {
                 var p = BlockVector3.at(10, floor.getY(), 10);
                 Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
                     try (var edit = we.newEditSessionBuilder().world(target).fastMode(false).setSideEffectSet(SideEffectSet.defaults().with(SideEffect.NEIGHBORS)).build()) {
-                        mark("REGEN", target.regenerate(new CuboidRegion(target, p, p), edit));
+                        var owner = java.util.Arrays.stream(edit.getClass().getMethods())
+                                .filter(m -> m.getName().equals("regenerateChunk") && m.getParameterCount() == 4)
+                                .findFirst().orElseThrow().getDeclaringClass();
+                        getLogger().info("regenerateChunk owner=" + owner.getName());
+                        mark("REGEN", edit.regenerate(new CuboidRegion(target, p, p)));
                     }
                     Bukkit.getScheduler().runTaskLater(this, () ->
                         {
