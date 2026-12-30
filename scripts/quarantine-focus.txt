@@ -1,1 +1,1 @@
-GSit,ClickVillagers,InvSeePlusPlus,CooperativeEndAccess,JourneyMap,NameColor # reconciliação utilitários 1
+EssentialsX,EssentialsXChat,EssentialsXSpawn # integração Essentials 2.22.1
