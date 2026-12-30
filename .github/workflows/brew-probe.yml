@@ -1,0 +1,35 @@
+name: BreweryX recipe persistence
+on:
+  push:
+    branches: [compat-lab-20261228]
+    paths: ['scripts/brew_probe.py', 'scripts/BrewProbe.java']
+permissions:
+  contents: read
+concurrency:
+  group: ethercraft-sequential-lab
+  cancel-in-progress: false
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - run: python3 -m pip install --target /tmp/ec-yaml PyYAML==6.0.3
+      - run: python3 -B scripts/test_quarantine.py
+        env:
+          PYTHONPATH: /tmp/ec-yaml
+      - run: python3 scripts/brew_probe.py
+        env:
+          PYTHONPATH: /tmp/ec-yaml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: triage
+          path: test-output/triage.txt
+          retention-days: 7
