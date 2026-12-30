@@ -73,8 +73,11 @@ def main():
             verify(server, report, path, labels, cross)
             libs = [jars[0], *(server / "libraries").rglob("*.jar")]
             subprocess.run(["javac", "-proc:none", "-cp", os.pathsep.join(map(str, libs)),
-                            "-d", str(server), "scripts/UndoProbe.java"], check=True)
+                            "-d", str(server), "scripts/UndoProbe.java",
+                            "ether-nms/src/main/java/dev/ethercraft/nms/EtherNms.java"], check=True)
             with zipfile.ZipFile(server / "plugins/UndoProbe.jar", "w") as jar:
+                nms = "dev/ethercraft/nms/EtherNms.class"
+                jar.write(server / nms, nms)
                 jar.write(server / "UndoProbe.class", "UndoProbe.class")
                 jar.writestr("plugin.yml", "name: UndoProbe\nmain: UndoProbe\nversion: '1'\n"
                              "api-version: '1.21'\ndepend: [FastAsyncWorldEdit]\n")
@@ -83,7 +86,7 @@ def main():
             markers = [line.split("EC_UNDO_")[-1] for line in log.splitlines()
                        if "[UndoProbe] EC_UNDO_" in line]
             q.emit(undo=markers)
-            if markers != ["GOLD", "AIR"]:
+            if markers != ["INITIAL_512", "GOLD_512", "AIR_512"]:
                 raise RuntimeError("Native undo not confirmed")
         q.f.run = undo
         os.environ["FOCUS"] = "FAWE"
