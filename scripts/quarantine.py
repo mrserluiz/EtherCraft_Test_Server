@@ -147,6 +147,23 @@ def main():
                 path = server / "console.log"
                 try:
                     f.run(server, REPORT, path, labels, cross)
+                    if focus and active == {"floodgate", "CraftEngine", "BetterModel"}:
+                        # Compare only synthetic outputs locally, never log key material.
+                        key = plugs / "floodgate/key.pem"
+                        configs = [plugs / name / "config.yml" for name in ("floodgate", "CraftEngine", "BetterModel")]
+                        files = [key, *configs]
+                        absent = [str(x.relative_to(plugs)) for x in files if not x.is_file() or not x.stat().st_size]
+                        if absent:
+                            emit(missing_outputs=absent)
+                            return False, None
+                        initial = [hashlib.sha256(x.read_bytes()).digest() for x in files]
+                        path = server / "restart.log"
+                        f.run(server, REPORT, path, labels, cross)
+                        changed = [str(x.relative_to(plugs)) for x, old in zip(files, initial)
+                                   if not x.is_file() or hashlib.sha256(x.read_bytes()).digest() != old]
+                        emit(changed_outputs=changed, persistence_checked=len(files))
+                        if changed:
+                            return False, None
                     if active == {"MiniMOTD"} and focus:
                         # Only edit the generated fixture after a clean stock boot.
                         configs = list(plugs.glob("*/main.conf"))
