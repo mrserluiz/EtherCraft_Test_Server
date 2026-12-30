@@ -73,3 +73,18 @@ Ausências identificadas no lote de 87 candidatos. Vault sem digest oficial, BKC
 MiniMOTD 2.2.5 oficial Ch5nDFAs, SHA-256 a1f5bff3abf4c9c90bd4417ce26612e621c83a1564f3fc7aa39848996cbea6c6, sem dependências obrigatórias declaradas. N1 isolado sem patch em Paper 26.4.1 #93, run 52729794979 job 163196129688. Inicialização, consulta Java e parada limpa. Metadados não anunciam o alvo. Avançar para teste de mensagem e persistência.
 
 MiniMOTD 2.2.5, mesmo artefato e Paper acima. N2 sintético isolado aprovado sem patch para mensagem Java e persistência. [Run 52729987946, job 163196785428](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52729987946/job/163196785428). Partida inicial limpa e duas reinicializações com marcador EtherCraftLab2641 presente na resposta Java e no main.conf. Três encerramentos limpos. N3 pendente em conjunto com a ponte, verificar exibição nos clientes Java e Bedrock. Não repetir o N2 sem alteração relevante.
+
+### Ponte oficial e persistência de modelos em Paper 26.4.1 #93
+
+[52732088498 / 163203884257](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52732088498/job/163203884257) bloqueado. A combinação oficial sem ViaVersion chegou a Done, mas o Geyser 2.13.0-SNAPSHOT build 1359 apresentou ExceptionInInitializerError ao inicializar Brigadier e limitou sugestões. ViaVersion não é necessário para reproduzir a falha. Não retirar esse aviso do critério de teste.
+
+[52732369112 / 163204825669](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52732369112/job/163204825669) N1 em grupo sem patch para Floodgate 2.2.5-SNAPSHOT b143, CraftEngine 26.12.2 e BetterModel 3.10.0-SNAPSHOT-566. Dois ciclos de inicialização, status Java e parada limpa. As três configurações e a chave sintética do Floodgate permaneceram idênticas após reinício. Evidência parcial de persistência. N2 funcional ainda pendente para criação e reabertura de itens e modelos e autenticação. N3 pendente para login e renderização.
+
+SHA-256 dos JARs oficiais, mesmos binários em ambos os jobs exceto Geyser presente só no primeiro. Geyser configurado com autenticação Floodgate. Nenhuma dependência obrigatória adicional detectada nos descritores.
+
+- BetterModel 3ce14195e8ee4094648299f870dad9c7e4b40f61f7ff51a776a60cbf442a46cf
+- CraftEngine cfe90c308173270a21868a00f09522b66a0351045e0e63edd864b80911a393cc
+- Geyser-Spigot 0303a7bbdab52ba7d8474b45aea3336119228687ef696cae9d95f397ba32695a
+- floodgate 139e2cf7fbe5cc58f2533c1fc560395cbf1b7cd304667c6b19537e1486c628f1
+
+Próximo ciclo deve comparar a ponte experimental Cloud PR175 com o mesmo par de modelos sem ViaVersion em um único job dedicado, preservando os alertas, e verificar comandos e sugestões. Não repetir o controle oficial sem mudança de artefato.
