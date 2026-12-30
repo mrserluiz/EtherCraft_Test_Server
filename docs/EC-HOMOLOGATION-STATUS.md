@@ -193,3 +193,11 @@ N2 isolado aprovado sem patch para geração, pausa e retomada manual. Modrinth 
 - [52801393287 / 163439497895](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52801393287/job/163439497895) confirmou plugins/Chunky/tasks/minecraft/overworld.properties. Centro 8192,8192 e raio 1024. Primeira pausa em 749 chunks, SHA-256 ecb8a523530a9ecfd8e529668c7cac362aacebb07b7ae781243566f082f8bd21. Após reinício e chunky continue, segunda pausa em 1463, SHA-256 0e1a0e8b5021ad99a25971769c0c26a8d8a0ca6464ede1351795f16ff7b19030.
 
 Não mede conclusão integral da região ou integração com geradores personalizados. Próximo ciclo deve conferir cobertura de InvSeePlusPlus e dependências antes de testar inventário sintético offline. Manter Vault na fila.
+
+## InvSeePlusPlus 0.31.25 — Paper 26.4.1 #93
+
+N2 isolado aprovado sem patch para gravação e leitura de inventário principal offline pela API. Modrinth VXT4oXVP, JAR principal, sem dependência obrigatória de outro plugin. SHA-256 57586cd39368cbb2b403592e9cc23edae7ca179c6827525f8a1a0eb424c42bc7.
+
+[52804410623 / 163449857320](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52804410623/job/163449857320) confirmou slot de índice 4 inicialmente vazio para perfil sintético sem login. saveInventory retornou isSaved para sete esmeraldas. Após reinício, mainSpectatorInventory recuperou o mesmo item e quantidade sem nova escrita. O verificador guardou apenas a fase do teste.
+
+Pendentes Ender Chest, interface, permissões e sincronização ao entrar em Java e Bedrock. Próximo ciclo pode testar Ender Chest com outro item e validar separação dos dois inventários. Manter Vault na fila.
