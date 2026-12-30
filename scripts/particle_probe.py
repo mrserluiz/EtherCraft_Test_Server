@@ -31,7 +31,15 @@ def fetch(folder, label, mc, report):
 def probe(server, report, path, labels, cross):
     script = server / "plugins/Skript/scripts/testlab-probe.sk"
     for phase in ("WRITE", "READ"):
-        script.write_text(Path("scripts/yaml-test.sk" if mode else "scripts/particle.sk").read_text().replace("PHASE", phase))
+        template = Path("scripts/particle.sk").read_text()
+        if mode:
+            yaml = Path("scripts/yaml-test.sk").read_text()
+            if mode == "upstream":
+                yaml = yaml.replace('            send "TESTLAB-SKRIPT-OK" to console', '')
+                template = yaml + template.split("    trigger:\n")[1]
+            else:
+                template = yaml
+        script.write_text(template.replace("PHASE", phase))
         try:
             run(server, report, path, labels, cross)
         finally:
@@ -41,6 +49,8 @@ def probe(server, report, path, labels, cross):
                     q.f.note(report, line[:220])
         if not any(("EC_VECTOR_" if mode else "EC_CIRCLE_") + phase + "_OK" in line for line in lines):
             raise RuntimeError("Missing Particle marker")
+        if mode == "upstream" and not any("EC_CIRCLE_" + phase + "_OK" in line for line in lines):
+            raise RuntimeError("Missing Particle result")
         if any("NoSuchMethodException" in line for line in lines):
             raise RuntimeError("YAML linkage failed")
         q.emit(probe=mode or "circle", phase=phase)
@@ -50,6 +60,6 @@ q.f.modrinth = fetch
 q.m.select = lambda label: ("local", "legacy") if label == "Skript" or (label == "Skript-YAML" and mode == "upstream") else select(label)
 q.f.run = probe
 os.environ["FOCUS"] = "Skript,Skript-Particle,SkBee,LuckPerms,Skript-LuckPerms,Skript-Reflect,Skript-Variables,Skript-YAML"
-if mode:
+if mode == "release":
     os.environ["FOCUS"] = "Skript,Skript-YAML"
 raise SystemExit(q.main())

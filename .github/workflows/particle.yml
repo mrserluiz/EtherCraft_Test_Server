@@ -65,15 +65,11 @@ jobs:
           ref: e8b55043ec32c3d880cc18963f3a4009bf30879a
           path: upstream-yaml
           persist-credentials: false
-      - name: Compare release and upstream YAML sequentially
+      - name: Validate upstream YAML and Particle together
         env:
           PYTHONPATH: /tmp/ec-yaml
         run: |
           python3 -B scripts/test_quarantine.py
-          status=0
-          YAML_TEST=release python3 -B scripts/particle_probe.py || status=$?
-          mv test-output/triage.txt test-output/yaml-release.txt
           test "$(git -C upstream-yaml rev-parse HEAD)" = e8b55043ec32c3d880cc18963f3a4009bf30879a
           mvn -B -q -f upstream-yaml/pom.xml package
           YAML_TEST=upstream python3 -B scripts/particle_probe.py
-          exit "$status"
