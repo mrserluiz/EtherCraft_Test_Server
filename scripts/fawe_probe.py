@@ -34,13 +34,13 @@ def main():
         shutil.copyfile(jars[0], folder / "FAWE.jar")
         q.emit(experimental=jars[0].name, source="6ecb089e5dcf3aab532c5a7411afd4df26b8b8ef")
 
-    def verify(server, report, path, labels, cross):
+    def verify(server, report, path, labels, cross, commands=()):
         try:
-            original(server, report, path, labels, cross)
+            original(server, report, path, labels, cross, console_checks=commands)
         finally:
             text = path.read_text(errors="replace")
             for line in text.splitlines():
-                if ("Bukkit adapter" in line or "Failed to load" in line or "at com.sk89q.worldedit.bukkit.adapter.impl.v26_4_1" in line) and not q.f.SENSITIVE.search(line):
+                if ("[TerrainProbe]" in line or "Bukkit adapter" in line or "Failed to load" in line or "at com.sk89q.worldedit.bukkit.adapter.impl.v26_4_1" in line) and not q.f.SENSITIVE.search(line):
                     q.f.note(report, line[:300])
         if "Using com.sk89q.worldedit.bukkit.adapter.impl.fawe.v26_4_1.PaperweightFaweAdapter as the Bukkit adapter" not in text:
             raise RuntimeError("Target adapter selection unverified")
@@ -68,6 +68,34 @@ def main():
 
     q.m.select = lambda label: ("local", "EC-P022") if label == "FAWE" else select_official(label)
     q.f.modrinth = download
+    if os.environ.get("FAWE_PROFILE") == "terrain":
+        def terrain(server, report, path, labels, cross):
+            verify(server, report, path, labels, cross)
+            libs = [jars[0], *(server / "libraries").rglob("*.jar")]
+            subprocess.run(["javac", "-proc:none", "-cp", os.pathsep.join(map(str, libs)),
+                            "-d", str(server), "scripts/TerrainProbe.java",
+                            "ether-nms/src/main/java/dev/ethercraft/nms/EtherNms.java"], check=True)
+            with zipfile.ZipFile(server / "plugins/TerrainProbe.jar", "w") as jar:
+                nms = "dev/ethercraft/nms/EtherNms.class"
+                jar.write(server / nms, nms)
+                jar.write(server / "TerrainProbe.class", "TerrainProbe.class")
+                jar.writestr("plugin.yml", "name: TerrainProbe\nmain: TerrainProbe\nversion: '1'\n"
+                             "api-version: '1.21'\ndepend: [FastAsyncWorldEdit]\n")
+            def wait_for_regen():
+                import time
+                for _ in range(70):
+                    if "EC_TERRAIN_BOUNDARY=" in path.read_text(errors="replace"):
+                        break
+                    time.sleep(1)
+                yield "plugins"
+            verify(server, report, path, labels + ["TerrainProbe"], cross, wait_for_regen())
+            log = path.read_text(errors="replace")
+            required = ("BIOME", "WATER", "LAVA", "RESTORE", "REGEN", "BOUNDARY")
+            if not all("[TerrainProbe] EC_TERRAIN_" + k + "=true" in log for k in required):
+                raise RuntimeError("Incomplete terrain verification")
+        q.f.run = terrain
+        os.environ["FOCUS"] = "FAWE"
+        return q.main()
     if os.environ.get("FAWE_PROFILE") == "undo":
         def undo(server, report, path, labels, cross):
             verify(server, report, path, labels, cross)
