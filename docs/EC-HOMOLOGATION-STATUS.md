@@ -219,3 +219,14 @@ Consulta oficial GeyserMC confirmou os mesmos SHA-256 do controle 52732088498 pa
 - BetterModel 3.10.0-SNAPSHOT-566, BedrockGUI 2.0.12, BetterBedrockMenus 0.5.4 e BedrockSkinRestorer 2.0.0 com hashes e dependências de EC-BASELINE.tsv.
 
 Próximo lote focado sugerido com CustomJukebox e JukeboxBedrock, conferindo antes evidências e dependências. Pendentes login, formulários, skins, modelos e sugestões no cliente Java/Bedrock, além da compatibilidade ViaVersion. O transporte configurado é NetherNet.
+
+## CustomJukebox e extensão Bedrock 2.4.0 — Paper 26.4.1 #93
+
+[52811704237 / 163474861045](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52811704237/job/163474861045) reproduziu falha de carga da extensão f1WuusR1 com CustomJukebox 3.7.1 sem ponte. EventRegistrar ausente apesar do softdepend Geyser-Spigot. Paper ficou pronto e parou normalmente. O seletor exige Geyser para este hash da extensão, sem modificar o JAR. Informar ao autor que o carregamento sem Geyser exige adiar o vínculo à API ou declarar dependência obrigatória.
+
+[52812040081 / 163476003608](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52812040081/job/163476003608), b20716b, duas partidas por versão em sequência. N1 experimental e N2 parcial de integração. Em ambas as versões o log confirmou Geyser e Floodgate FOUND, entrega de CustomJukebox-Bedrock.mcpack ao Geyser, resposta de cjb-bedrock status e despacho e sugestão de ajuda Geyser. O teste automático verifica o cabeçalho de status e os comandos, a entrega foi conferida no log.
+
+- CustomJukebox original EpWDkaHk 3.7.1 e extensão 2.4.0 com SHA-256 de EC-BASELINE.tsv. Atualização oficial gwm7xTBF 3.7.2 SHA-256 564b514efa54e7ac8e2d6ec4973ff30734347b667b14f75c9ee5996b4a2c5626, suporte declarado até 26.3. Manter original como referência.
+- Geyser experimental 1e292fe + Cloud PR175 0f0700e SHA-256 f9d08e0b8f273a8e2c636a2e8f087cc277dfe3c180e0899c46934ae10d2740dc e Floodgate #143 139e2cf7fbe5cc58f2533c1fc560395cbf1b7cd304667c6b19537e1486c628f1.
+
+Pendente validar recebimento no cliente, discos, volume e troca de mundo Java/Bedrock. Próximo ciclo deve revisar atualizações oficiais FAWE e EtherNMS e comparar com a falha isolada antes de novo teste. Preservar o bloqueio Brigadier oficial.
