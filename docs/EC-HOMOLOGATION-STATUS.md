@@ -201,3 +201,9 @@ N2 isolado aprovado sem patch para gravação e leitura de inventário principal
 [52804410623 / 163449857320](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52804410623/job/163449857320) confirmou slot de índice 4 inicialmente vazio para perfil sintético sem login. saveInventory retornou isSaved para sete esmeraldas. Após reinício, mainSpectatorInventory recuperou o mesmo item e quantidade sem nova escrita. O verificador guardou apenas a fase do teste.
 
 Pendentes Ender Chest, interface, permissões e sincronização ao entrar em Java e Bedrock. Próximo ciclo pode testar Ender Chest com outro item e validar separação dos dois inventários. Manter Vault na fila.
+
+## InvSeePlusPlus 0.31.25 — separação dos inventários offline
+
+[52806314878 / 163456357077](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52806314878/job/163456357077), teste 2ca373e, Paper 26.4.1 #93. N2 isolado sem patch, mesmo SHA-256 57586cd39368cbb2b403592e9cc23edae7ca179c6827525f8a1a0eb424c42bc7. Um perfil sintético. Gravadas sete esmeraldas no índice 4 do inventário principal. Após reinício, índice 4 do Ender Chest vazio, gravados três diamantes. Após novo reinício, ambas as leituras pela API confirmaram tipo, quantidade e posição sem reescrever os itens. Interface, permissões e sincronização no login Java e Bedrock seguem pendentes.
+
+Nova consulta a MilkBowl/Vault releases/latest devolveu 1.7.3 com digest nulo para Vault.jar. Manter pendência. Próximo ciclo deve comparar o build oficial atual de Geyser-Spigot com os hashes já testados antes de repetir qualquer teste da ponte.
