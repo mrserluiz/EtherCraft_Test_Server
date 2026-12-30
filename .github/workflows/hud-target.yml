@@ -2,7 +2,7 @@ name: BetterHud 26.4.1 adapter
 on:
   push:
     branches: [compat-lab-20261228]
-    paths: ["scripts/hud_target.py", ".github/workflows/hud-target.yml"]
+    paths: ["scripts/hud_probe.py", "scripts/hud_target.py", ".github/workflows/hud-target.yml"]
 permissions:
   contents: read
 concurrency:
@@ -29,20 +29,8 @@ jobs:
       - working-directory: hud
         run: |
           python3 ../scripts/hud_target.py
-          bash gradlew --no-daemon --max-workers=2 :nms:v26_R4:compileKotlin
-      - if: always()
-        working-directory: hud
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import subprocess, zipfile
-          for root in [Path(".gradle"), Path.home()/".gradle/caches"]:
-              for path in root.rglob("*.jar"):
-                  if not zipfile.is_zipfile(path):
-                      continue
-                  with zipfile.ZipFile(path) as z:
-                      if "org/bukkit/craftbukkit/CraftServer.class" in z.namelist() and "net/minecraft/commands/Commands.class" in z.namelist():
-                          print(path, flush=True)
-                          subprocess.run(["javap","-public","-classpath",str(path),"net.minecraft.commands.Commands","net.minecraft.server.MinecraftServer"],check=True)
-                          break
-          PY
+          bash gradlew --no-daemon --max-workers=2 :bootstrap:bukkit:shadowJar
+      - run: python3 -m pip install --target /tmp/ec-yaml PyYAML==6.0.3
+      - run: python3 scripts/hud_probe.py
+        env:
+          PYTHONPATH: /tmp/ec-yaml

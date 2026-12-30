@@ -1,0 +1,48 @@
+"""Isolated BetterHud adapter verification. Keep binary and packs local."""
+import os
+from pathlib import Path
+import shutil
+import zipfile
+import quarantine as q
+
+jar, = Path("hud/build/libs").glob("BetterHud-bukkit*.jar")
+q.f.scan_jar(jar)
+if q.m.stack.descriptor_name(jar) != "BetterHud":
+    raise RuntimeError("Unexpected plugin")
+run = q.f.run
+
+
+def download(folder, label, mc, report):
+    if label != "BetterHud":
+        raise ValueError(label)
+    shutil.copyfile(jar, folder / "BetterHud.jar")
+    q.emit(experimental=jar.name, source="8f4b11dc4ffb30aeb4fb35632bb6ec1734546d76")
+
+
+def check(server, report, path, names, cross):
+    for cycle in (1, 2):
+        try:
+            run(server, report, path, names, cross, console_checks=("betterhud help",))
+        finally:
+            lines = path.read_text(errors="replace").splitlines()
+            for line in lines:
+                if any(k in line.lower() for k in ("betterhud", "unknown command", "v26_r4", "resource pack")) and not q.f.SENSITIVE.search(line) and "://" not in line:
+                    q.f.note(report, line[:260])
+        packs = list((server / "plugins/BetterHud").rglob("*.zip"))
+        valid = False
+        for pack in packs:
+            with zipfile.ZipFile(pack) as z:
+                assets = sum(x.startswith("assets/") for x in z.namelist())
+                q.emit(pack=pack.name, assets=assets, metadata="pack.mcmeta" in z.namelist())
+                if assets and "pack.mcmeta" in z.namelist() and z.testzip() is None:
+                    valid = True
+        if not valid or any("Unknown command" in line for line in lines):
+            raise RuntimeError("Resource pack or command validation failed")
+        q.emit(cycle=cycle, pack_integrity=True)
+
+
+q.m.select = lambda label: ("internal", "v26_R4")
+q.f.modrinth = download
+q.f.run = check
+os.environ["FOCUS"] = "BetterHud"
+raise SystemExit(q.main())

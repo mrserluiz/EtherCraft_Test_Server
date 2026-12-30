@@ -231,7 +231,7 @@ def check_output(log, names, crossplay):
         problems.append("explicit component compatibility warning in startup log")
     return problems
 
-def run(server, report, logpath, names, crossplay):
+def run(server, report, logpath, names, crossplay, *, console_checks=()):
     names = tuple(names) + (("Geyser-Spigot", "floodgate") if crossplay else ())
     # No GitHub tokens or tunnel credentials reach plugin subprocesses.
     env = {k: os.environ[k] for k in ("PATH", "JAVA_HOME", "LANG", "LC_ALL", "TZ") if k in os.environ}
@@ -260,6 +260,8 @@ def run(server, report, logpath, names, crossplay):
                 command("version " + n)
             if "Skript" in names:
                 command("testlabprobe")
+            for probe in console_checks:
+                command(probe)
             command("plugins")
             time.sleep(4)
             started = log()
