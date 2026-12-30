@@ -1,3 +1,5 @@
+import com.sk89q.worldedit.util.SideEffect;
+import com.sk89q.worldedit.util.SideEffectSet;
 import com.sk89q.worldedit.WorldEdit;
 import com.sk89q.worldedit.bukkit.BukkitAdapter;
 import com.sk89q.worldedit.math.BlockVector3;
@@ -43,7 +45,7 @@ public final class TerrainProbe extends JavaPlugin {
         }
         world.getBlockAt(6,y,11).setType(Material.WATER, true);
         world.getBlockAt(14,y,11).setType(Material.LAVA, true);
-        try (var edit = we.newEditSession(target)) {
+        try (var edit = we.newEditSessionBuilder().world(target).fastMode(false).setSideEffectSet(SideEffectSet.defaults().with(SideEffect.NEIGHBORS)).build()) {
             edit.setBiome(pos, replacement);
             edit.setBlock(BlockVector3.at(2,y,11), BlockTypes.WATER.getDefaultState());
             edit.setBlock(BlockVector3.at(10,y,11), BlockTypes.LAVA.getDefaultState());
@@ -51,8 +53,8 @@ public final class TerrainProbe extends JavaPlugin {
             throw new IllegalStateException(ex);
         }
         Bukkit.getScheduler().runTaskLater(this, () -> {
-            getLogger().info("biome before=" + before + " expected=" + expected + " actual=" +
-                    world.getBiome(4,y,4) + " neighbor=" + neighbor + " now=" + world.getBiome(8,y,4));
+            getLogger().info("biome before=" + before.getKey() + " expected=" + expected.getKey() + " actual=" +
+                    world.getBiome(4,y,4).getKey() + " neighbor=" + neighbor.getKey() + " now=" + world.getBiome(8,y,4).getKey());
             for (int x : new int[]{2,6,10,14})
                 getLogger().info("channel=" + x + " source=" + world.getBlockAt(x,y,11).getBlockData()
                         + " flow=" + world.getBlockAt(x+1,y,11).getBlockData());
@@ -61,15 +63,15 @@ public final class TerrainProbe extends JavaPlugin {
                     world.getBlockAt(3,y,11).getType() == Material.WATER);
             mark("LAVA", world.getBlockAt(10,y,11).getType() == Material.LAVA &&
                     world.getBlockAt(11,y,11).getType() == Material.LAVA);
-            try (var edit = we.newEditSession(target)) {
+            try (var edit = we.newEditSessionBuilder().world(target).fastMode(false).setSideEffectSet(SideEffectSet.defaults().with(SideEffect.NEIGHBORS)).build()) {
                 edit.setBiome(pos, BukkitAdapter.adapt(before));
             }
             Bukkit.getScheduler().runTaskLater(this, () -> {
                 mark("RESTORE", world.getBiome(4,y,4) == before && world.getBiome(8,y,4) == neighbor);
                 var p = BlockVector3.at(10, floor.getY(), 10);
                 Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
-                    try (var edit = we.newEditSession(target)) {
-                        mark("REGEN", edit.regenerate(new CuboidRegion(target, p, p)));
+                    try (var edit = we.newEditSessionBuilder().world(target).fastMode(false).setSideEffectSet(SideEffectSet.defaults().with(SideEffect.NEIGHBORS)).build()) {
+                        mark("REGEN", target.regenerate(new CuboidRegion(target, p, p), edit));
                     }
                     Bukkit.getScheduler().runTaskLater(this, () ->
                         {
