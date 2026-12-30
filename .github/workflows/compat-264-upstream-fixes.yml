@@ -165,6 +165,12 @@ jobs:
               call=t[start:end]
               assert call.count(old)==1, name
               p.write_text(t[:start]+call.replace(old,new)+t[end:])
+          # EC-P017: ProblemReporter.Error is the target functional error subtype.
+          for name,count in [("LinValueInput.java",6),("LinValueOutput.java",3)]:
+              p=next(dst.rglob(name))
+              t=p.read_text()
+              assert t.count(".report(() ->")==count, name
+              p.write_text(t.replace(".report(() ->",".reportError(() ->"))
           p=dst/"build.gradle.kts"
           p.write_text(p.read_text().replace("26.3.build.+","26.4.1.build.93-beta"))
           p=Path("settings.gradle.kts")
