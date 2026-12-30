@@ -1,0 +1,23 @@
+name: EtherNMS foundation
+on:
+  push:
+    branches: [compat-lab-20261228]
+    paths: ['ether-nms/**', '.github/workflows/ether-nms-foundation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linkage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - run: |
+          mkdir -p /tmp/ether-nms-classes
+          javac --release 25 -d /tmp/ether-nms-classes $(find ether-nms/src -name '*.java')
+          java -cp /tmp/ether-nms-classes dev.ethercraft.nms.EtherNmsTest
