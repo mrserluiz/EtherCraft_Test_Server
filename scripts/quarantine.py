@@ -148,6 +148,9 @@ def main():
                     digest = hashlib.file_digest(stream, "sha256").hexdigest()
                 if k == "TrainCarts":
                     deps.add("BKCommonLib")
+                if k == "JukeboxBedrock" and digest == "4bfde86b2d07e59dbeee1fdce765b112404933bea91fc7230caf7e83e6ed25f1":
+                    # Job 163474861045: EventRegistrar is linked at class load.
+                    deps.add("Geyser-Spigot")
                 if k == "Geyser-Spigot":
                     deps.add("floodgate")
                 emit(plugin=k, descriptor=name, sha256=digest, requires=sorted(deps))

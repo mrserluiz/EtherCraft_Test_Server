@@ -62,7 +62,14 @@ def main():
         run(server, report, path, labels, cross)
         q.emit(stock_fixture="clean boot with experimental bridge")
         install(server)
-        run(server, report, path, labels + ["BridgeProbe"], cross)
+        run(server, report, path, labels + ["BridgeProbe"], cross,
+            console_checks=("cjb-bedrock status",))
+        lines = path.read_text(errors="replace").splitlines()
+        for line in lines:
+            if any(key in line for key in ("BedrockExtension Status", "Floodgate:", "Geyser:", "NOT AVAILABLE")) and not q.f.SENSITIVE.search(line):
+                q.f.note(report, line[:180])
+        if not any("BedrockExtension Status" in line for line in lines):
+            raise RuntimeError("Missing extension status")
         markers = [line.split("EC_PROBE ")[-1] for line in path.read_text(errors="replace").splitlines()
                    if "[BridgeProbe] EC_PROBE " in line]
         ok = markers == ["handled=true suggested=true"]
@@ -72,8 +79,20 @@ def main():
 
     q.f.geyser_plugin = download
     q.f.run = probe
-    os.environ["FOCUS"] = "Geyser-Spigot,floodgate,CraftEngine,BetterModel,BetterBedrockMenus,BedrockGUI,BedrockSkinRestorer"
-    return q.main()
+    os.environ["FOCUS"] = "Geyser-Spigot,floodgate,CustomJukebox,JukeboxBedrock"
+    combined = q.REPORT
+    results = []
+    for version, pin in (("3.7.1", "EpWDkaHk"), ("3.7.2", "gwm7xTBF")):
+        q.m.CANDIDATES["CustomJukebox"] = ("bs-customjukebox", version, pin)
+        q.REPORT = combined.with_name("triage-" + version + ".txt")
+        try:
+            results.append(q.main())
+            q.emit(jukebox_version=version, result=results[-1])
+        finally:
+            if q.REPORT.exists():
+                with combined.open("a") as output:
+                    output.write(q.REPORT.read_text())
+    return max(results)
 
 
 def singleton(paths):
