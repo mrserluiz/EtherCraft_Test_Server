@@ -65,6 +65,41 @@ def suspect(log, active):
     return next(iter(hits)) if len(hits) == 1 else None
 
 
+def chunky_probe(server, path, labels):
+    import time
+
+    def commands(resume):
+        if resume:
+            yield "chunky continue"
+        else:
+            yield "chunky center 8192 8192"
+            yield "chunky radius 1024"
+            yield "chunky start"
+        time.sleep(15)
+        yield "chunky progress"
+        time.sleep(2)
+        yield "chunky pause"
+
+    previous = 0
+    for resume in (False, True):
+        f.run(server, REPORT, path, labels, False, console_checks=commands(resume))
+        log = path.read_text(errors="replace")
+        for line in log.splitlines():
+            if "Chunky" in line and not f.SENSITIVE.search(line):
+                f.note(REPORT, line[:190])
+        files = list((server / "plugins/Chunky/tasks").glob("*.properties"))
+        if len(files) != 1:
+            raise RuntimeError("Expected one Chunky checkpoint")
+        data = files[0].read_bytes()
+        match = re.search(rb"(?im)^chunks=(\d+)", data)
+        count = int(match[1]) if match else None
+        emit(resume=resume, chunks=count, checkpoint_sha256=hashlib.sha256(data).hexdigest())
+        marker = "Task continuing for" if resume else "Task started in"
+        if marker not in log or "Task paused for" not in log or not count or count <= previous:
+            raise RuntimeError("Chunky progress or pause not verified")
+        previous = count
+
+
 def main():
     os.umask(0o077)
     OUT.mkdir(exist_ok=True)
@@ -146,7 +181,9 @@ def main():
                 f.prepare(server, labels, "Geyser-Spigot" in active)
                 path = server / "console.log"
                 try:
-                    if focus == active == {"VeinMiner", "VeinMinerEnchantment"}:
+                    if focus == active == {"Chunky"}:
+                        chunky_probe(server, path, labels)
+                    elif focus == active == {"VeinMiner", "VeinMinerEnchantment"}:
                         f.run(server, REPORT, path, labels, cross,
                               console_checks=("minecraft:forceload add 0 0",))
                         key = "veinminer_enchantment:veinminer"

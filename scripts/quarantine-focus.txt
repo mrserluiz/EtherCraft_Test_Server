@@ -1,1 +1,1 @@
-VeinMiner,VeinMinerEnchantment # chest persistence
+Chunky
