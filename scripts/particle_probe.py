@@ -47,8 +47,8 @@ def probe(server, report, path, labels, cross):
             run(server, report, path, labels, cross)
         finally:
             lines = path.read_text(errors="replace").splitlines()
-            for line in lines:
-                if any(k in line for k in ("[Skript]", "EC_REFLECT", "EC_STORE", "EC_VECTOR", "EC_CIRCLE", "testlab-probe.sk", "Can't understand", "WARN]")) and not q.f.SENSITIVE.search(line) and "://" not in line:
+            for i, line in enumerate(lines):
+                if (any("testlab-probe.sk" in t for t in lines[max(0,i-3):i]) or any(k in line for k in ("[Skript]", "EC_REFLECT", "EC_STORE", "EC_VECTOR", "EC_CIRCLE", "testlab-probe.sk", "Can't understand", "WARN]"))) and not q.f.SENSITIVE.search(line) and "://" not in line:
                     q.f.note(report, line[:220])
         if not any(("EC_STORE_" if mode == "local" else "EC_VECTOR_" if mode else "EC_CIRCLE_") + phase + "_OK" in line for line in lines):
             raise RuntimeError("Missing Particle marker")

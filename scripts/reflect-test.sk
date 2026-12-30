@@ -1,15 +1,16 @@
 import:
     com.skriptvariables.util.SkriptVariableStore
-    java.lang.Integer
+    java.util.UUID as ProbeUUID
 
 command /testlabprobe:
     executable by: console
     trigger:
         send "EC_REFLECT_START" to console
         set {_store} to SkriptVariableStore.INSTANCE
-        set {_value} to Integer.toHexString(255 as int)
-        send "EC_REFLECT_HEX=%{_value}%" to console
-        if {_value} is not "ff":
+        set {_id} to ProbeUUID.fromString("00000000-0000-4000-8000-000000000715")
+        set {_value} to {_id}.toString()
+        send "EC_REFLECT_UUID=%{_value}%" to console
+        if {_value} is not "00000000-0000-4000-8000-000000000715":
             stop
         send "EC_REFLECT_PHASE_OK" to console
         set {_phase} to "PHASE"
@@ -17,11 +18,11 @@ command /testlabprobe:
             if {ecstore::probe} is set:
                 stop
             {_store}.set("ecstore::probe", {_value})
-            if {ecstore::probe} is not "ff":
+            if {ecstore::probe} is not "00000000-0000-4000-8000-000000000715":
                 stop
         else:
             set {_saved} to {_store}.get("ecstore::probe")
-            if {_saved} is not "ff":
+            if {_saved} is not "00000000-0000-4000-8000-000000000715":
                 stop
             set {ecstore::probe} to "updated"
             set {_changed} to {_store}.get("ecstore::probe")
