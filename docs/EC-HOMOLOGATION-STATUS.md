@@ -88,3 +88,11 @@ SHA-256 dos JARs oficiais, mesmos binários em ambos os jobs exceto Geyser prese
 - floodgate 139e2cf7fbe5cc58f2533c1fc560395cbf1b7cd304667c6b19537e1486c628f1
 
 Próximo ciclo deve comparar a ponte experimental Cloud PR175 com o mesmo par de modelos sem ViaVersion em um único job dedicado, preservando os alertas, e verificar comandos e sugestões. Não repetir o controle oficial sem mudança de artefato.
+
+### Ponte experimental com modelos, 30/12/2026
+
+[Run 52734477086, job 163211973117](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52734477086/job/163211973117) no Paper 26.4.1 #93. N1 experimental aprovado para o conjunto sem ViaVersion. Geyser-Spigot 2.13.0-SNAPSHOT fonte 1e292fe20d4a38bf5230cb49df1ebfa85af50a12 com Cloud PR175 0f0700efc48332de8a59d9badb9b14ace776a0de, SHA-256 37378217bc5bd8a4447c545c6871dea51b1fb3e79693a6ff53a8f45a23a29150. Floodgate b143, CraftEngine 26.12.2 e BetterModel 3.10.0-SNAPSHOT-566 mantiveram exatamente os hashes do controle oficial 52732088498. O aviso de Brigadier observado no controle não ocorreu com esta compilação. Revalidar qualquer binário diferente.
+
+Duas partidas e paradas limpas, a segunda com BridgeProbe sintético. Evidência N2 parcial de console. Bukkit.dispatchCommand aceitou geyser help e CommandMap.tabComplete retornou help para geyser he. Não valida conteúdo da resposta, árvore Brigadier do cliente, permissões de jogador ou login. Nenhum JAR publicado.
+
+N3 pendente. A fixture anterior usa Paper 26.3, Java 1.21.6 via ViaBackwards e Bedrock 1.26.70 offline. O pacote npm minecraft-data 3.120.0 consultado neste ciclo não lista o protocolo Java 779 na tabela pc/common/protocolVersions.json. Última versão estável listada 26.4 (778). Não falsificar o protocolo. Próxima etapa é avaliar cliente Java 26.4.1 nativo ou fixture Paper específica e testar permissões de jogador. Para Bedrock distinguir transporte sintético de autenticação real Floodgate. Enquanto isso avançar na fila de InventoryRollbackPlus e FAWE sem repetir a ponte idêntica.
