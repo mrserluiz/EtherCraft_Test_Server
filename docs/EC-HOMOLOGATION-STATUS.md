@@ -55,3 +55,5 @@ Bloquear implantação até completar inventário, testes funcionais, integraç�
 [EtherNMS 52724400951](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52724400951/job/163177931743) compilado e testado em Java 25 com assertions. O teste cobre a fundação de linkage. Ainda é necessário validar assinaturas no Paper real e integrar consumidores explicitamente.
 
 FAWE após EC-P020, comparar 163176725701 com 162942606967. Conferir assinaturas de ServerLevel, ChunkAccess, ProblemReporter e pós-processamento contra mappings da build alvo. Manter o adaptador dedicado. No workflow upstream-fixes, o disparo manual executa a matriz ampla. O push do arquivo executa o trio ViaVersion 1187.
+
+ViaVersion 5.13.3-SNAPSHOT+1187 isolado, job 163177931635, bloqueado pelo aviso de ausência de versões compatíveis mesmo com reconhecimento nativo 26.4.1 (779). O próprio log indica suporte a clientes mais novos e necessidade de ViaBackwards para antigos. Verificar protocolos exigidos no inventário pré-atualização e testar conexões reais separadamente do diagnóstico Brigadier. Preservar o controle negativo. Conferir jobs 163177931251, 163177931687 e 163176726455 na retomada.
