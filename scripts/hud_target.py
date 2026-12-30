@@ -23,3 +23,6 @@ api = Path("api/src/main/java/kr/toxicity/hud/api/version/MinecraftVersion.java"
 edit(api, "LATEST = V26_3;", "V26_4_1 = new MinecraftVersion(26, 4, 1);\n    public static final MinecraftVersion LATEST = V26_4_1;")
 edit("api/bukkit-api/src/main/java/kr/toxicity/hud/api/bukkit/nms/NMSVersion.java", "V26_R2(97)", "V26_R2(97), V26_R4(104)")
 edit(next(Path("bootstrap/bukkit").rglob("BukkitBootstrapImpl.kt")), "MinecraftVersion.V26_2,", "MinecraftVersion.V26_4_1 -> kr.toxicity.hud.nms.v26_R4.NMSImpl()\n            MinecraftVersion.V26_2,")
+
+impl = next(dst.rglob("NMSImpl.kt"))
+edit(impl, "readNbt(NbtAccounter.unlimitedHeap())", 'requireNotNull(readNbt(NbtAccounter.unlimitedHeap())) { "Missing component NBT" }')
