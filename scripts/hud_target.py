@@ -26,3 +26,4 @@ edit(next(Path("bootstrap/bukkit").rglob("BukkitBootstrapImpl.kt")), "MinecraftV
 
 impl = next(dst.rglob("NMSImpl.kt"))
 edit(impl, "readNbt(NbtAccounter.unlimitedHeap())", 'requireNotNull(readNbt(NbtAccounter.unlimitedHeap())) { "Missing component NBT" }')
+edit(impl, "server.commands.dispatcher", "server.commands.dispatcher()")

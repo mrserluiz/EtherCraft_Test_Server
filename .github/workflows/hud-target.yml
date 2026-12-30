@@ -41,8 +41,8 @@ jobs:
                   if not zipfile.is_zipfile(path):
                       continue
                   with zipfile.ZipFile(path) as z:
-                      if "net/minecraft/commands/Commands.class" in z.namelist():
+                      if "org/bukkit/craftbukkit/CraftServer.class" in z.namelist() and "net/minecraft/commands/Commands.class" in z.namelist():
                           print(path, flush=True)
-                          subprocess.run(["javap","-public","-classpath",str(path),"net.minecraft.commands.Commands"],check=True)
+                          subprocess.run(["javap","-public","-classpath",str(path),"net.minecraft.commands.Commands","net.minecraft.server.MinecraftServer"],check=True)
                           break
           PY
