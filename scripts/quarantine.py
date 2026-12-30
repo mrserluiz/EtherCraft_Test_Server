@@ -110,11 +110,11 @@ def main():
                     raise ValueError("Duplicate descriptor")
                 with jar.open("rb") as stream:
                     digest = hashlib.file_digest(stream, "sha256").hexdigest()
-                emit(plugin=k, descriptor=name, sha256=digest, requires=sorted(deps))
                 if k == "TrainCarts":
                     deps.add("BKCommonLib")
                 if k == "Geyser-Spigot":
                     deps.add("floodgate")
+                emit(plugin=k, descriptor=name, sha256=digest, requires=sorted(deps))
                 if focus:
                     pending.update(lookup[d.lower()] for d in deps if lookup.get(d.lower()) in CATALOG - attempted)
                 names[k], required[k] = name, deps
@@ -164,6 +164,8 @@ def main():
                             issues[k] = "disabled"
                         elif re.search(r"Error occurred while enabling\s+" + pattern, startup, re.I):
                             issues[k] = "enable-error"
+                        elif re.search(r"ERROR\]: \[" + re.escape(names[k]) + r"\]", startup, re.I):
+                            issues[k] = "plugin-error"
                         elif f.READY.search(startup) and not re.search(r"Enabling\s+" + pattern, startup, re.I):
                             issues[k] = "missing-marker"
                     emit(review=issues, phase=phase)
