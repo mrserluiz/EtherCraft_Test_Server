@@ -1,0 +1,32 @@
+import:
+    com.skriptvariables.util.SkriptVariableStore
+    java.lang.Integer
+
+command /testlabprobe:
+    executable by: console
+    trigger:
+        set {_store} to SkriptVariableStore.INSTANCE
+        set {_value} to Integer.toHexString(255)
+        if {_value} is not "ff":
+            stop
+        send "EC_REFLECT_PHASE_OK" to console
+        set {_phase} to "PHASE"
+        if {_phase} is "WRITE":
+            if {ecstore::probe} is set:
+                stop
+            {_store}.set("ecstore::probe", {_value})
+            if {ecstore::probe} is not "ff":
+                stop
+        else:
+            set {_saved} to {_store}.get("ecstore::probe")
+            if {_saved} is not "ff":
+                stop
+            set {ecstore::probe} to "updated"
+            set {_changed} to {_store}.get("ecstore::probe")
+            if {_changed} is not "updated":
+                stop
+            delete {ecstore::probe}
+            set {_removed} to {_store}.get("ecstore::probe")
+            if {_removed} is set:
+                stop
+        send "EC_STORE_PHASE_OK" to console

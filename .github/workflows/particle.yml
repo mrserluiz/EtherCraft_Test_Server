@@ -2,7 +2,7 @@ name: Skript Particle sequential checks
 on:
   push:
     branches: [compat-lab-20261228]
-    paths: ['.github/workflows/particle.yml', 'scripts/particle_probe.py', 'scripts/particle.sk', 'scripts/yaml-test.sk']
+    paths: ['.github/workflows/particle.yml', 'scripts/particle_probe.py', 'scripts/particle.sk', 'scripts/reflect-test.sk', 'scripts/yaml-test.sk']
 permissions:
   contents: read
 concurrency:

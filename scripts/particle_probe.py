@@ -36,7 +36,8 @@ def probe(server, report, path, labels, cross):
             yaml = Path("scripts/yaml-test.sk").read_text()
             if mode == "upstream":
                 yaml = yaml.replace('            send "TESTLAB-SKRIPT-OK" to console', '')
-                template = yaml + template.split("    trigger:\n")[1]
+                body = yaml + template.split("    trigger:\n")[1]
+                template = Path("scripts/reflect-test.sk").read_text() + body.split("    trigger:\n")[1]
             else:
                 template = yaml
         script.write_text(template.replace("PHASE", phase))
@@ -45,17 +46,22 @@ def probe(server, report, path, labels, cross):
         finally:
             lines = path.read_text(errors="replace").splitlines()
             for line in lines:
-                if any(k in line for k in ("EC_VECTOR", "EC_CIRCLE", "testlab-probe.sk", "Can't understand", "WARN]")) and not q.f.SENSITIVE.search(line) and "://" not in line:
+                if any(k in line for k in ("EC_REFLECT", "EC_STORE", "EC_VECTOR", "EC_CIRCLE", "testlab-probe.sk", "Can't understand", "WARN]")) and not q.f.SENSITIVE.search(line) and "://" not in line:
                     q.f.note(report, line[:220])
         if not any(("EC_VECTOR_" if mode else "EC_CIRCLE_") + phase + "_OK" in line for line in lines):
             raise RuntimeError("Missing Particle marker")
         if mode == "upstream" and not any("EC_CIRCLE_" + phase + "_OK" in line for line in lines):
             raise RuntimeError("Missing Particle result")
+        if mode == "upstream":
+            for marker in ("EC_REFLECT_", "EC_STORE_"):
+                if not any(marker + phase + "_OK" in line for line in lines):
+                    raise RuntimeError("Missing " + marker + phase)
         if any("NoSuchMethodException" in line for line in lines):
             raise RuntimeError("YAML linkage failed")
         q.emit(probe=mode or "circle", phase=phase)
 
 
+q.m.CANDIDATES["Skript-Variables"] = ("skript-variables", "1.2.4-beta", "FyzHi2w3")
 q.f.modrinth = fetch
 q.m.select = lambda label: ("local", "legacy") if label == "Skript" or (label == "Skript-YAML" and mode == "upstream") else select(label)
 q.f.run = probe
