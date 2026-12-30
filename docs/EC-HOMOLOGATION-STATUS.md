@@ -270,3 +270,12 @@ Retomar com teste de bordas da célula, alturas negativas, biomas heterogêneos 
 ## EC-P023 — persistência de bioma e undo
 
 [52842304005 / 163578778256](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52842304005/job/163578778256) a6517d1. Paper 26.4.1 #93, FAWE SHA-256 ae26d71db230f9d8ac2b02e5477917511b83e62949285cd3a9a5977302b85a82. N2 experimental isolado. Cinco partidas com parada limpa. UndoProbe e EtherNMS confirmaram ar, ouro e ar em 512 blocos. BiomeProbe verificou 4096 posições entre Y -32 e -17. Edição em (15,-17,15) alterou a célula de 64 posições de planície para deserto. As outras 4032 mantiveram floresta e savana alternadas. Após reinício a edição persistiu. Restauração explícita via setBiome confirmada em nova partida somente de leitura. Não cobre undo de bioma ou criação de seção ausente.
+
+## EC-P023 — reintegração com WorldGuard
+
+[52843395260 / 163582471038](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52843395260/job/163582471038) f4bf376. Paper 26.4.1 #93, FAWE ae26d71db230f9d8ac2b02e5477917511b83e62949285cd3a9a5977302b85a82, demais hashes idênticos a EC-BASELINE.tsv. Três partidas da dupla e uma do grupo, todas sequenciais com parada limpa.
+
+- N2 experimental com WorldGuard 7.0.22. WRITE e PERSIST_RESTORE confirmaram bloco de ouro, persistência após reinício, restauração para ar, limites da região, flag BUILD DENY e remoção. Falta verificar proteção com jogador.
+- N1 experimental no grupo ampliado com BetterStructures 2.7.19, FastAsyncVoxelSniper 3.3.0 e WorldEditSelectionViewer 1.5. Sem dependência ausente. Geração, pincéis e visualização no cliente seguem sem validação neste lote.
+
+Próximo perfil skript no workflow fawe-target.yml para revalidar Skript-WorldEdit com EC-P023. Manter pendentes EditSession.regenerate, seção nova e testes integrados. Não repetir os perfis cells e regions com os mesmos hashes sem alteração.
