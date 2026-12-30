@@ -68,6 +68,26 @@ def main():
 
     q.m.select = lambda label: ("local", "EC-P022") if label == "FAWE" else select_official(label)
     q.f.modrinth = download
+    if os.environ.get("FAWE_PROFILE") == "undo":
+        def undo(server, report, path, labels, cross):
+            verify(server, report, path, labels, cross)
+            libs = [jars[0], *(server / "libraries").rglob("*.jar")]
+            subprocess.run(["javac", "-proc:none", "-cp", os.pathsep.join(map(str, libs)),
+                            "-d", str(server), "scripts/UndoProbe.java"], check=True)
+            with zipfile.ZipFile(server / "plugins/UndoProbe.jar", "w") as jar:
+                jar.write(server / "UndoProbe.class", "UndoProbe.class")
+                jar.writestr("plugin.yml", "name: UndoProbe\nmain: UndoProbe\nversion: '1'\n"
+                             "api-version: '1.21'\ndepend: [FastAsyncWorldEdit]\n")
+            verify(server, report, path, labels + ["UndoProbe"], cross)
+            log = path.read_text(errors="replace")
+            markers = [line.split("EC_UNDO_")[-1] for line in log.splitlines()
+                       if "[UndoProbe] EC_UNDO_" in line]
+            q.emit(undo=markers)
+            if markers != ["GOLD", "AIR"]:
+                raise RuntimeError("Native undo not confirmed")
+        q.f.run = undo
+        os.environ["FOCUS"] = "FAWE"
+        return q.main()
     if skript:
         q.m.select = lambda label: ("local", label) if label in ("FAWE", "Skript") else select_official(label)
         def skwe(server, report, path, labels, cross):

@@ -2,7 +2,7 @@ name: FAWE sequential integration
 on:
   push:
     branches: [compat-lab-20261228]
-    paths: ['scripts/skwe-probe.sk', 'scripts/fawe_target.py', 'scripts/fawe_probe.py', 'scripts/FaweProbe.java', '.github/workflows/fawe-target.yml']
+    paths: ['scripts/UndoProbe.java', 'scripts/skwe-probe.sk', 'scripts/fawe_target.py', 'scripts/fawe_probe.py', 'scripts/FaweProbe.java', '.github/workflows/fawe-target.yml']
 permissions:
   contents: read
 concurrency:
@@ -10,6 +10,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   compile:
+    env:
+      FAWE_PROFILE: undo
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -33,6 +35,7 @@ jobs:
           python3 ../scripts/fawe_target.py
           bash gradlew --no-daemon :worldedit-bukkit:shadowJar
       - uses: actions/checkout@v4
+        if: env.FAWE_PROFILE == 'skript'
         with:
           repository: SkriptLang/Skript
           ref: 72c740067ca37fce2f975a3f3be0ebc182911660
@@ -40,14 +43,15 @@ jobs:
           submodules: recursive
           persist-credentials: false
       - uses: gradle/actions/setup-gradle@v5
+        if: env.FAWE_PROFILE == 'skript'
         with:
           gradle-version: '9.8.2'
       - run: |
           test "$(git rev-parse HEAD)" = 72c740067ca37fce2f975a3f3be0ebc182911660
           gradle --no-daemon jar
+        if: env.FAWE_PROFILE == 'skript'
         working-directory: upstream-skript
       - run: python3 -m pip install --target /tmp/ec-yaml PyYAML==6.0.3
       - run: python3 scripts/fawe_probe.py
         env:
-          FAWE_PROFILE: skript
           PYTHONPATH: /tmp/ec-yaml
