@@ -70,7 +70,24 @@ def main():
     q.f.modrinth = download
     if skript:
         q.m.select = lambda label: ("local", label) if label in ("FAWE", "Skript") else select_official(label)
-        q.f.run = verify
+        def skwe(server, report, path, labels, cross):
+            template = Path("scripts/skwe-probe.sk").read_text()
+            script = server / "plugins/Skript/scripts/testlab-probe.sk"
+            for phase, before, after in (("WRITE", "air", "gold_block"),
+                                         ("RESTORE", "gold_block", "air")):
+                script.write_text(template.replace("BEFORE", before).replace("AFTER", after)
+                                  .replace("PHASE", phase))
+                try:
+                    verify(server, report, path, labels, cross)
+                finally:
+                    log = path.read_text(errors="replace")
+                    for line in log.splitlines():
+                        if ("EC_SKWE" in line or "testlab-probe.sk" in line or "Can't understand" in line) and not q.f.SENSITIVE.search(line):
+                            q.f.note(report, line[:250])
+                if f"EC_SKWE_{phase}_OK" not in log:
+                    raise RuntimeError("Missing addon result")
+                q.emit(skwe=phase, blocks=4)
+        q.f.run = skwe
         os.environ["FOCUS"] = "FAWE,Skript,Skript-WorldEdit"
         return q.main()
     q.f.run = check

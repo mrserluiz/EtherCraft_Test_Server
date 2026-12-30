@@ -2,7 +2,7 @@ name: FAWE sequential integration
 on:
   push:
     branches: [compat-lab-20261228]
-    paths: ['scripts/fawe_target.py', 'scripts/fawe_probe.py', 'scripts/FaweProbe.java', '.github/workflows/fawe-target.yml']
+    paths: ['scripts/skwe-probe.sk', 'scripts/fawe_target.py', 'scripts/fawe_probe.py', 'scripts/FaweProbe.java', '.github/workflows/fawe-target.yml']
 permissions:
   contents: read
 concurrency:

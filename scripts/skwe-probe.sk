@@ -1,0 +1,19 @@
+command /testlabprobe:
+    executable by: console
+    trigger:
+        set {_a} to location(0, 310, 0, world "synthetic-world")
+        set {_b} to location(1, 310, 1, world "synthetic-world")
+        set {_edge} to location(2, 310, 1, world "synthetic-world")
+        set {_r} to a new cuboid region from {_a} to {_b}
+        set {_before} to the number of blocks in {_r} that match "BEFORE"
+        send "EC_SKWE before=%{_before}%" to console
+        if {_before} is 4:
+            if block at {_edge} is air:
+                use we to set blocks in {_r} to "AFTER"
+                wait 20 ticks
+                set {_after} to the number of blocks in {_r} that match "AFTER"
+                send "EC_SKWE after=%{_after}%" to console
+                if {_after} is 4:
+                    if block at {_edge} is air:
+                        send "EC_SKWE_PHASE_OK" to console
+                        send "TESTLAB-SKRIPT-OK" to console
