@@ -27,6 +27,13 @@ class QuarantineTest(unittest.TestCase):
                 z.writestr("paper-plugin.yml", "dependencies:\n  server:\n    B: {}\n    C: {required: false}")
             self.assertEqual(q.dependencies(jar), ({"B"}, set()))
 
+    def test_list_dependencies(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            jar = Path(tmp) / "A.jar"
+            with ZipFile(jar, "w") as z:
+                z.writestr("paper-plugin.yml", "dependencies: [Support]")
+            self.assertEqual(q.dependencies(jar), ({"Support"}, set()))
+
     def test_sequence(self):
         seen = []
         def download(folder, label, *args):

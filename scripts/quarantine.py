@@ -30,8 +30,12 @@ def dependencies(jar):
         data = yaml.safe_load(z.read(key))
     required = set(data.get("depend") or [])
     if key == "paper-plugin.yml":
-        for section in (data.get("dependencies") or {}).values():
-            required.update(n for n, v in section.items() if (v or {}).get("required", True))
+        sections = data.get("dependencies") or {}
+        if isinstance(sections, list):
+            required.update(sections)
+        else:
+            for section in sections.values():
+                required.update(n for n, v in section.items() if (v or {}).get("required", True))
     return required, set(data.get("provides") or [])
 
 
@@ -76,7 +80,19 @@ def main():
         jars.mkdir()
         f.paper(root, m.MC, m.BUILD, REPORT)
         names, providers, required = {}, {}, {}
-        for k in sorted(CATALOG):
+        # Resolve focused downloads lazily. Verify every fetched descriptor again.
+        lookup = {k.lower(): k for k in CATALOG}
+        for line in Path("docs/EC-52727055178.tsv").read_text().splitlines()[1:]:
+            label, descriptor, *_ = line.split("\t")
+            if label in CATALOG:
+                lookup[descriptor.lower()] = label
+        lookup.update({"worldedit": "FAWE", "train_carts": "TrainCarts"})
+        pending = set(focus or CATALOG)
+        attempted = set()
+        while pending:
+            k = min(pending)
+            pending.remove(k)
+            attempted.add(k)
             jar = jars / (k + ".jar")
             try:
                 if k in BRIDGE:
@@ -91,20 +107,22 @@ def main():
                 with jar.open("rb") as stream:
                     digest = hashlib.file_digest(stream, "sha256").hexdigest()
                 emit(plugin=k, descriptor=name, sha256=digest, requires=sorted(deps))
+                if k == "Geyser-Spigot":
+                    deps.add("floodgate")
+                if focus:
+                    pending.update(lookup[d.lower()] for d in deps if lookup.get(d.lower()) in CATALOG - attempted)
                 names[k], required[k] = name, deps
                 for alias in aliases | {name}:
                     providers.setdefault(alias.lower(), set()).add(k)
             except Exception as exc:
                 emit(unavailable=k, error=type(exc).__name__,
                      detail="redacted" if f.SENSITIVE.search(str(exc)) else str(exc)[:180])
-        if "Geyser-Spigot" in names:
-            required["Geyser-Spigot"].add("floodgate")
         edges = {k: set().union(*(providers.get(d.lower(), set()) for d in deps))
                  for k, deps in required.items()}
         missing = {k: sorted(d for d in deps if d.lower() not in providers)
                    for k, deps in required.items()}
         emit(loaded_inputs=len(names), missing_dependencies={k:v for k,v in missing.items() if v},
-             unavailable=sorted(CATALOG - names.keys()))
+             unavailable=sorted(attempted - names.keys()))
         if not names or focus - names.keys():
             return 2
 

@@ -50,3 +50,6 @@ def download(plugs,label,mc,report):
     m.f.download(url,{"github.com","release-assets.githubusercontent.com","objects.githubusercontent.com"},essentials[label],"sha256",plugs/(label+".jar"),True)
     m.f.note(report,label+" 2.22.1 SHA-256="+essentials[label])
 m.f.modrinth=download
+
+# Exact Paper release previously selected by compat-264-minimotd.yml.
+m.CANDIDATES["MiniMOTD"] = ("minimotd", "2.2.5", "Ch5nDFAs")
