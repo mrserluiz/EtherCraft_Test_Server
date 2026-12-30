@@ -90,7 +90,7 @@ def main():
                 yield "plugins"
             verify(server, report, path, labels + ["TerrainProbe"], cross, wait_for_regen())
             log = path.read_text(errors="replace")
-            required = ("BIOME", "WATER", "LAVA", "RESTORE", "REGEN", "BOUNDARY")
+            required = ("CONTROL", "PALETTE", "RAW_RESTORE", "BIOME", "WATER", "LAVA", "RESTORE", "REGEN", "BOUNDARY")
             if not all("[TerrainProbe] EC_TERRAIN_" + k + "=true" in log for k in required):
                 raise RuntimeError("Incomplete terrain verification")
         q.f.run = terrain
