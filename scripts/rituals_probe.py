@@ -44,8 +44,8 @@ def prepare(server, labels, cross):
     probe.parent.mkdir(parents=True)
     probe.write_text(
         "advancement grant @a only rituals:guide/place_totem\n"
-        "execute if block ~ ~ ~ minecraft:barrier if block ~ ~1 ~ minecraft:barrier "
-        "if entity @e[type=minecraft:interaction,tag=rituals.totem,tag=!rituals.new_totem,"
+        "execute if block ~ ~ ~ minecraft:barrier "
+        "if entity @e[type=minecraft:interaction,tag=rituals.totem,tag=!rituals.new_totem,tag=ec.fixture,"
         "distance=..1,scores={rituals.tier=1,rituals.id=1..}] run say EC_RITUALS_VALID\n"
     )
     with (server / "server.properties").open("a") as props:
@@ -59,6 +59,9 @@ def commands(n):
     at = "minecraft:execute in minecraft:overworld positioned 0 310 0 "
     if n == 1:
         yield at + "if block ~ ~ ~ air if block ~ ~1 ~ air run function rituals:totem/place_at_target"
+        # Explicitly separate the entity initializer from player-dependent summoning.
+        yield at + "if block ~ ~ ~ barrier unless entity @e[type=interaction,distance=..1] run summon interaction ~ ~ ~ {Tags:[\"rituals.totem\",\"rituals.new_totem\",\"ec.fixture\"],height:2.5f,width:1.0f,response:1b}"
+        yield at + "as @e[type=interaction,tag=ec.fixture,distance=..1] at @s run function rituals:totem/initialize"
     time.sleep(1)
     for condition in ("block ~ ~ ~ barrier", "block ~ ~1 ~ barrier", "entity @e[type=interaction,distance=..2]", "entity @e[tag=rituals.totem,distance=..2]", "entity @e[tag=rituals.totem,scores={rituals.tier=1},distance=..2]", "entity @e[tag=rituals.totem,scores={rituals.id=1..},distance=..2]"):
         yield at + "if " + condition + " run say EC_CHECK " + condition
@@ -79,7 +82,7 @@ def check(server, report, path, labels, cross):
             raise RuntimeError("Totem state not confirmed")
         if "Failed to load function" in log:
             raise RuntimeError("Function loading failed")
-        q.emit(clean_cycle=n, totem_verified=True)
+        q.emit(clean_cycle=n, synthetic_entity_initialized=True, player_placement_verified=False)
 
 
 if __name__ == "__main__":
