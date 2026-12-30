@@ -16,7 +16,7 @@ jobs:
       max-parallel: 5
       matrix:
         mc: ['26.4.1']
-        profile: ["fawe-source-port"]
+        profile: ["bettermodel-only", "models-craft", "bridge-update", "bridge-patched", "fawe-stock-control", "betterhud-only", "fawe-source-port", "rollback-latest"]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -104,7 +104,7 @@ jobs:
           GRADLE
           gradle --no-daemon --stacktrace -I "$RUNNER_TEMP/mojang-repository.init.gradle" shadowJar
       - uses: actions/checkout@v4
-        if: matrix.profile == 'geyser-cloud-patched' || matrix.profile == 'rollback-geyser-patched'
+        if: matrix.profile == 'geyser-cloud-patched' || matrix.profile == 'rollback-geyser-patched' || matrix.profile == 'bridge-patched'
         with:
           repository: GeyserMC/Geyser
           ref: 1e292fe20d4a38bf5230cb49df1ebfa85af50a12
@@ -112,14 +112,14 @@ jobs:
           submodules: recursive
           persist-credentials: false
       - uses: actions/checkout@v4
-        if: matrix.profile == 'geyser-cloud-patched' || matrix.profile == 'rollback-geyser-patched'
+        if: matrix.profile == 'geyser-cloud-patched' || matrix.profile == 'rollback-geyser-patched' || matrix.profile == 'bridge-patched'
         with:
           repository: nalart11/cloud-minecraft
           ref: 0f0700efc48332de8a59d9badb9b14ace776a0de
           path: upstream-cloud
           persist-credentials: false
       - name: Build Geyser with pinned Cloud PR 175
-        if: matrix.profile == 'geyser-cloud-patched' || matrix.profile == 'rollback-geyser-patched'
+        if: matrix.profile == 'geyser-cloud-patched' || matrix.profile == 'rollback-geyser-patched' || matrix.profile == 'bridge-patched'
         working-directory: upstream-geyser
         run: |
           git rev-parse HEAD
@@ -270,7 +270,11 @@ jobs:
                   cfg=server/"plugins/Geyser-Spigot/config.yml"
                   cfg.write_text(cfg.read_text().replace("debug-mode: false","debug-mode: true"))
               m.f.prepare=prepare
-          if profile in ("craftengine-update","bridge-update"):
+          m.PROFILES["bettermodel-only"]=(["BetterModel"],False)
+          m.PROFILES["betterhud-only"]=(["BetterHud"],False)
+          m.PROFILES["models-craft"]=(["CraftEngine","BetterModel"],False)
+          m.PROFILES["bridge-patched"]=m.PROFILES["bridge-update"]
+          if profile in ("craftengine-update","bridge-update","bridge-patched","models-craft"):
               m.CANDIDATES["CraftEngine"]=("craftengine","26.12.2",None)
           source_builds={}
           if profile.startswith("fawe-source-"):
@@ -454,7 +458,7 @@ jobs:
                       m.f.note(report,"PASS: synthetic PlayerData "+phase+"; not live player restoration")
               m.f.run=run_serialization
           def geyser_current(plugs,project,version,build,name,report):
-              if project=="geyser" and profile in ("geyser-cloud-patched","rollback-geyser-patched"):
+              if project=="geyser" and profile in ("geyser-cloud-patched","rollback-geyser-patched","bridge-patched"):
                   import shutil, hashlib, zipfile
                   jars=[]
                   for p in Path("upstream-geyser/bootstrap/spigot/build/libs").glob("*.jar"):
@@ -474,6 +478,15 @@ jobs:
                   return old_geyser(plugs,project,info.get("version",version),actual,name,report)
               return old_geyser(plugs,project,version,build,name,report)
           m.f.geyser_plugin=geyser_current
+          prepare_base=m.f.prepare
+          def record_inputs(server,names,crossplay):
+              import hashlib
+              for jar in sorted((server/"plugins").glob("*.jar")):
+                  with jar.open("rb") as stream:
+                      digest=hashlib.file_digest(stream,"sha256").hexdigest()
+                  m.f.note(m.REPORT,f"INPUT {jar.name} SHA256={digest}")
+              return prepare_base(server,names,crossplay)
+          m.f.prepare=record_inputs
           sys.argv=["patch-comparison",os.environ["PROFILE"]]
           raise SystemExit(m.main())
           
