@@ -1,0 +1,64 @@
+name: Skript Particle sequential checks
+on:
+  push:
+    branches: [compat-lab-20261228]
+    paths: ['.github/workflows/particle.yml', 'scripts/particle_probe.py', 'scripts/particle.sk']
+permissions:
+  contents: read
+concurrency:
+  group: ethercraft-sequential-lab
+  cancel-in-progress: false
+jobs:
+  source-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          repository: SkriptLang/Skript
+          ref: 72c740067ca37fce2f975a3f3be0ebc182911660
+          path: upstream-skript
+          submodules: true
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: "9.8.2"
+          cache-disabled: true
+      - name: Verify source identity and static IOC screen
+        run: |
+          test "$(git -C upstream-skript rev-parse HEAD)" = "72c740067ca37fce2f975a3f3be0ebc182911660"
+          python3 - <<'PY'
+          import hashlib, pathlib, zipfile
+          root = pathlib.Path("upstream-skript")
+          marker = b"com/thiccindustries/debugger"
+          for p in root.rglob("*.jar"):
+              if p.is_symlink():
+                  raise SystemExit("Unexpected JAR symlink")
+              with zipfile.ZipFile(p) as z:
+                  if any(marker.decode() in n.lower().replace("\\", "/") for n in z.namelist()):
+                      raise SystemExit("Upstream checked-in archive rejected")
+              print(p.relative_to(root), hashlib.sha256(p.read_bytes()).hexdigest())
+          PY
+      - name: Rebuild previously tested experimental Skript metrics relocation
+        working-directory: upstream-skript
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("build.gradle.kts")
+          s=p.read_text()
+          old='relocate("org.bstats", "org.skriptlang.skript.bukkit.bstats")'
+          assert s.count(old)==1
+          p.write_text(s.replace(old,'relocate("org.bstats", "ch.njol.skript.bstats")'))
+          PY
+          gradle --no-daemon jar
+      - run: python3 -m pip install --target /tmp/ec-yaml PyYAML==6.0.3
+      - run: python3 -B scripts/test_quarantine.py && python3 -B scripts/particle_probe.py
+        env:
+          PYTHONPATH: /tmp/ec-yaml

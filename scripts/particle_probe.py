@@ -1,0 +1,42 @@
+"""Exercise official Particle with the existing legacy metrics Skript build."""
+import os
+from pathlib import Path
+import shutil
+import quarantine as q
+
+download, select, run = q.f.modrinth, q.m.select, q.f.run
+
+
+def fetch(folder, label, mc, report):
+    if label != "Skript":
+        return download(folder, label, mc, report)
+    jar, = [p for p in Path("upstream-skript/build/libs").glob("Skript-*.jar")
+            if not any(k in p.name.lower() for k in ("source", "javadoc", "plain", "original", "api"))]
+    q.f.scan_jar(jar)
+    if q.m.stack.descriptor_name(jar) != "Skript":
+        raise ValueError("Unexpected Skript build")
+    shutil.copyfile(jar, folder / "Skript.jar")
+    q.emit(experimental="72c7400 legacy bStats")
+
+
+def probe(server, report, path, labels, cross):
+    script = server / "plugins/Skript/scripts/testlab-probe.sk"
+    for phase in ("WRITE", "READ"):
+        script.write_text(Path("scripts/particle.sk").read_text().replace("PHASE", phase))
+        try:
+            run(server, report, path, labels, cross)
+        finally:
+            lines = path.read_text(errors="replace").splitlines()
+            for line in lines:
+                if any(k in line for k in ("EC_CIRCLE", "testlab-probe.sk", "Can't understand", "WARN]")) and not q.f.SENSITIVE.search(line) and "://" not in line:
+                    q.f.note(report, line[:220])
+        if not any("EC_CIRCLE_" + phase + "_OK" in line for line in lines):
+            raise RuntimeError("Missing Particle marker")
+        q.emit(circle=phase, radius=7)
+
+
+q.f.modrinth = fetch
+q.m.select = lambda label: ("local", "legacy") if label == "Skript" else select(label)
+q.f.run = probe
+os.environ["FOCUS"] = "Skript,Skript-Particle"
+raise SystemExit(q.main())
