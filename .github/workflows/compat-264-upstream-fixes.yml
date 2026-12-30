@@ -176,6 +176,18 @@ jobs:
           t=p.read_text()
           assert t.count("chunk.getNoiseBiome(")==2
           p.write_text(t.replace("chunk.getNoiseBiome(","chunk.getBiome("))
+          # EC-P019: verified target biome API names; preserve delegation.
+          for name, pairs in [
+              ("PaperweightChunkAccessProxy.java",[("getNoiseBiome(","getBiome("),("fillBiomesFromNoise(","fillBiomes(")]),
+              ("FaweBlockStateListPopulator.java",[("getUncachedNoiseBiome(","getUncachedBiome(")]),
+              ("PaperweightRegen.java",[("getUncachedNoiseBiome(","getUncachedBiome(")])
+          ]:
+              p=next(dst.rglob(name))
+              t=p.read_text()
+              for old,new in pairs:
+                  assert old in t, (name,old)
+                  t=t.replace(old,new)
+              p.write_text(t)
           p=dst/"build.gradle.kts"
           p.write_text(p.read_text().replace("26.3.build.+","26.4.1.build.93-beta"))
           p=Path("settings.gradle.kts")
@@ -190,7 +202,7 @@ jobs:
             python3 - <<'PY'
           import pathlib, zipfile, subprocess
           roots=[pathlib.Path.home()/".gradle/caches",pathlib.Path(".gradle")]
-          names=["net.minecraft.util.ProblemReporter$Collector","net.minecraft.util.ProblemReporter$Error","net.minecraft.util.ProblemReporter$Problem","net.minecraft.util.ProblemReporter","net.minecraft.world.level.chunk.ChunkAccess","net.minecraft.server.level.ServerLevel","net.minecraft.world.level.levelgen.structure.StructureStart"]
+          names=["net.minecraft.util.ProblemReporter$Collector","net.minecraft.util.ProblemReporter$Error","net.minecraft.util.ProblemReporter$Problem","net.minecraft.util.ProblemReporter","net.minecraft.world.level.chunk.ChunkAccess","net.minecraft.server.level.ServerLevel","net.minecraft.world.level.levelgen.structure.StructureStart","net.minecraft.world.level.chunk.LevelChunkSection","net.minecraft.world.level.Level","net.minecraft.world.level.WorldGenLevel","net.minecraft.world.level.material.Fluids","net.minecraft.world.level.levelgen.WorldGenSettings"]
           found=set()
           for root in roots:
               for p in root.rglob("*.jar"):
