@@ -4,10 +4,19 @@ from pathlib import Path
 import shutil
 import quarantine as q
 
+mode = os.getenv("YAML_TEST")
 download, select, run = q.f.modrinth, q.m.select, q.f.run
 
 
 def fetch(folder, label, mc, report):
+    if label == "Skript-YAML" and mode == "upstream":
+        jar, = Path("upstream-yaml/target").glob("skript-yaml-*.jar")
+        q.f.scan_jar(jar)
+        if q.m.stack.descriptor_name(jar).lower() != "skript-yaml":
+            raise ValueError("Unexpected YAML build")
+        shutil.copyfile(jar, folder / "Skript-YAML.jar")
+        q.emit(experimental="Sashie e8b5504")
+        return
     if label != "Skript":
         return download(folder, label, mc, report)
     jar, = [p for p in Path("upstream-skript/build/libs").glob("Skript-*.jar")
@@ -22,21 +31,25 @@ def fetch(folder, label, mc, report):
 def probe(server, report, path, labels, cross):
     script = server / "plugins/Skript/scripts/testlab-probe.sk"
     for phase in ("WRITE", "READ"):
-        script.write_text(Path("scripts/particle.sk").read_text().replace("PHASE", phase))
+        script.write_text(Path("scripts/yaml-test.sk" if mode else "scripts/particle.sk").read_text().replace("PHASE", phase))
         try:
             run(server, report, path, labels, cross)
         finally:
             lines = path.read_text(errors="replace").splitlines()
             for line in lines:
-                if any(k in line for k in ("EC_CIRCLE", "testlab-probe.sk", "Can't understand", "WARN]")) and not q.f.SENSITIVE.search(line) and "://" not in line:
+                if any(k in line for k in ("EC_VECTOR", "EC_CIRCLE", "testlab-probe.sk", "Can't understand", "WARN]")) and not q.f.SENSITIVE.search(line) and "://" not in line:
                     q.f.note(report, line[:220])
-        if not any("EC_CIRCLE_" + phase + "_OK" in line for line in lines):
+        if not any(("EC_VECTOR_" if mode else "EC_CIRCLE_") + phase + "_OK" in line for line in lines):
             raise RuntimeError("Missing Particle marker")
-        q.emit(circle=phase, radius=7)
+        if any("NoSuchMethodException" in line for line in lines):
+            raise RuntimeError("YAML linkage failed")
+        q.emit(probe=mode or "circle", phase=phase)
 
 
 q.f.modrinth = fetch
-q.m.select = lambda label: ("local", "legacy") if label == "Skript" else select(label)
+q.m.select = lambda label: ("local", "legacy") if label == "Skript" or (label == "Skript-YAML" and mode == "upstream") else select(label)
 q.f.run = probe
 os.environ["FOCUS"] = "Skript,Skript-Particle,SkBee,LuckPerms,Skript-LuckPerms,Skript-Reflect,Skript-Variables,Skript-YAML"
+if mode:
+    os.environ["FOCUS"] = "Skript,Skript-YAML"
 raise SystemExit(q.main())

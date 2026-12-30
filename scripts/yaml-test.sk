@@ -1,0 +1,12 @@
+command /testlabprobe:
+    executable by: console
+    trigger:
+        load yaml "plugins/ecprobe.yml" as "ecprobe"
+        set {_phase} to "PHASE"
+        if {_phase} is "WRITE":
+            set yaml value "offset" from "ecprobe" to vector(2, 3, 5)
+            save yaml "ecprobe"
+        set {_v} to yaml value "offset" from "ecprobe"
+        if {_v} is vector(2, 3, 5):
+            send "EC_VECTOR_PHASE_OK" to console
+            send "TESTLAB-SKRIPT-OK" to console
