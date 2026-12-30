@@ -50,6 +50,8 @@ public final class TerrainProbe extends JavaPlugin {
         world.getBlockAt(14,y,11).setType(Material.LAVA, true);
         try (var edit = we.newEditSessionBuilder().world(target).fastMode(false).setSideEffectSet(SideEffectSet.defaults().with(SideEffect.NEIGHBORS)).build()) {
             getLogger().info("setBiome accepted=" + edit.setBiome(pos, replacement));
+        }
+        try (var edit = we.newEditSessionBuilder().world(target).fastMode(false).setSideEffectSet(SideEffectSet.defaults().with(SideEffect.NEIGHBORS)).build()) {
             edit.setBlock(BlockVector3.at(2,y,11), BlockTypes.WATER.getDefaultState());
             edit.setBlock(BlockVector3.at(10,y,11), BlockTypes.LAVA.getDefaultState());
         } catch (Exception ex) {
@@ -71,6 +73,7 @@ public final class TerrainProbe extends JavaPlugin {
                 edit.setBiome(pos, BukkitAdapter.adapt(before));
             }
             Bukkit.getScheduler().runTaskLater(this, () -> {
+                getLogger().info("restore actual=" + world.getBiome(6,y,6).getKey() + " neighbor=" + world.getBiome(10,y,6).getKey());
                 mark("RESTORE", world.getBiome(6,y,6) == before && world.getBiome(10,y,6) == neighbor);
                 var p = BlockVector3.at(10, floor.getY(), 10);
                 Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
