@@ -3,6 +3,7 @@ from pathlib import Path
 import hashlib
 import json
 import os
+import time
 import zipfile
 import quarantine as q
 
@@ -38,23 +39,44 @@ def prepare(server, labels, cross):
     q.f.download("https://raw.githubusercontent.com/Underwood-Inc/rituals/" + REV + "/" + ADV,
                  {"raw.githubusercontent.com"}, "884ced7165ed97cd0297c7b8b576c6d349f271d44e02c1ab4762371b7f1fae8d",
                  "sha256", overlay / ADV)
+    # Parsing this function requires the historical advancement to resolve.
+    probe = overlay / "data/ec_lab/function/check.mcfunction"
+    probe.parent.mkdir(parents=True)
+    probe.write_text(
+        "advancement grant @a only rituals:guide/place_totem\n"
+        "execute if block ~ ~ ~ minecraft:barrier if block ~ ~1 ~ minecraft:barrier "
+        "if entity @e[type=minecraft:interaction,tag=rituals.totem,tag=!rituals.new_totem,"
+        "distance=..1,scores={rituals.tier=1,rituals.id=1..}] run say EC_RITUALS_VALID\n"
+    )
     with (server / "server.properties").open("a") as props:
         props.write("initial-enabled-packs=vanilla,file/rituals.zip,file/zz-ec-rituals\n")
     q.emit(stock_pack=hashlib.sha256(stock.read_bytes()).hexdigest(), advancement_source=REV)
 
 
+def commands(n):
+    yield "minecraft:forceload add 0 0"
+    time.sleep(3)
+    at = "minecraft:execute in minecraft:overworld positioned 0 310 0 "
+    if n == 1:
+        yield at + "if block ~ ~ ~ air if block ~ ~1 ~ air run function rituals:totem/place_at_target"
+    yield at + "as @e[type=interaction,tag=rituals.totem,distance=..1,limit=1] at @s run function rituals:totem/warn_ritual_locked {interacting_uuid:[I;0,0,0,1]}"
+    yield at + "run function ec_lab:check"
+
+
 def check(server, report, path, labels, cross):
     for n in (1, 2):
         try:
-            original_run(server, report, path, labels, cross)
+            original_run(server, report, path, labels, cross, console_checks=commands(n))
         finally:
             log = path.read_text(errors="replace")
             for line in log.splitlines():
                 if ("rituals" in line.lower() or "advancements" in line or "data pack" in line.lower()) and not q.f.SENSITIVE.search(line) and "://" not in line:
                     q.f.note(report, line[:300])
+        if not any(line.endswith("EC_RITUALS_VALID") for line in log.splitlines()):
+            raise RuntimeError("Totem state not confirmed")
         if "Failed to load function" in log:
             raise RuntimeError("Function loading failed")
-        q.emit(clean_cycle=n)
+        q.emit(clean_cycle=n, totem_verified=True)
 
 
 if __name__ == "__main__":
