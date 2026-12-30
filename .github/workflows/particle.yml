@@ -72,4 +72,4 @@ jobs:
           python3 -B scripts/test_quarantine.py
           test "$(git -C upstream-yaml rev-parse HEAD)" = e8b55043ec32c3d880cc18963f3a4009bf30879a
           mvn -B -q -f upstream-yaml/pom.xml package
-          YAML_TEST=local python3 -B scripts/particle_probe.py
+          YAML_TEST=upstream python3 -B scripts/particle_probe.py

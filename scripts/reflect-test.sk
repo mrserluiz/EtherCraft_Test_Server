@@ -1,11 +1,17 @@
 import:
     com.skriptvariables.util.SkriptVariableStore
     java.util.UUID as ProbeUUID
+    java.lang.Integer as ProbeInteger
 
 command /testlabprobe:
     executable by: console
     trigger:
         send "EC_REFLECT_START" to console
+        set {_number} to ProbeInteger.parseInt("255")
+        set {_hex} to ProbeInteger.toHexString({_number})
+        send "EC_REFLECT_HEX=%{_hex}%" to console
+        if {_hex} is not "ff":
+            stop
         set {_store} to SkriptVariableStore.INSTANCE
         set {_id} to ProbeUUID.fromString("00000000-0000-4000-8000-000000000715")
         set {_value} to {_id}.toString()
