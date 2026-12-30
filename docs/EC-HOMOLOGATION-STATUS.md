@@ -207,3 +207,15 @@ Pendentes Ender Chest, interface, permissões e sincronização ao entrar em Jav
 [52806314878 / 163456357077](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52806314878/job/163456357077), teste 2ca373e, Paper 26.4.1 #93. N2 isolado sem patch, mesmo SHA-256 57586cd39368cbb2b403592e9cc23edae7ca179c6827525f8a1a0eb424c42bc7. Um perfil sintético. Gravadas sete esmeraldas no índice 4 do inventário principal. Após reinício, índice 4 do Ender Chest vazio, gravados três diamantes. Após novo reinício, ambas as leituras pela API confirmaram tipo, quantidade e posição sem reescrever os itens. Interface, permissões e sincronização no login Java e Bedrock seguem pendentes.
 
 Nova consulta a MilkBowl/Vault releases/latest devolveu 1.7.3 com digest nulo para Vault.jar. Manter pendência. Próximo ciclo deve comparar o build oficial atual de Geyser-Spigot com os hashes já testados antes de repetir qualquer teste da ponte.
+
+## Ponte experimental com menus e skins — Paper 26.4.1 #93
+
+Consulta oficial GeyserMC confirmou os mesmos SHA-256 do controle 52732088498 para Geyser #1359 e Floodgate #143. O bloqueio Brigadier oficial continua aberto. Não repetir esse controle sem alteração.
+
+[52809021641 / 163465661669](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52809021641/job/163465661669), d30d883. Duas partidas sequenciais com status Java local e parada limpa, sete entradas sem dependências obrigatórias ausentes. Evidência N1 experimental limitada ao lote sem ViaVersion. Na segunda partida, BridgeProbe confirmou despacho de geyser help e sugestão help para geyser he pelo console. Nenhuma certificação de gameplay.
+
+- Geyser 2.13.0-SNAPSHOT 1e292fe + Cloud PR175 0f0700e recompilado, SHA-256 a2321949135d1472eeca1634dbc8d93278172c3f2d0f393af965a21d0414dcaf. Hash distinto da compilação 52734477086. Nenhum JAR publicado.
+- Floodgate #143 139e2cf7fbe5cc58f2533c1fc560395cbf1b7cd304667c6b19537e1486c628f1 e CraftEngine 26.12.2 ZxBpma2s cfe90c308173270a21868a00f09522b66a0351045e0e63edd864b80911a393cc.
+- BetterModel 3.10.0-SNAPSHOT-566, BedrockGUI 2.0.12, BetterBedrockMenus 0.5.4 e BedrockSkinRestorer 2.0.0 com hashes e dependências de EC-BASELINE.tsv.
+
+Próximo lote focado sugerido com CustomJukebox e JukeboxBedrock, conferindo antes evidências e dependências. Pendentes login, formulários, skins, modelos e sugestões no cliente Java/Bedrock, além da compatibilidade ViaVersion. O transporte configurado é NetherNet.
