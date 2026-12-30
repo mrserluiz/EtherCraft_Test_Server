@@ -154,6 +154,8 @@ def main():
                 q.emit(skwe=phase, blocks=4)
         q.f.run = skwe
         os.environ["FOCUS"] = "FAWE,Skript,Skript-WorldEdit"
+        if os.environ.get("FAWE_CONSUMERS") == "all":
+            os.environ["FOCUS"] += ",WorldGuard,BetterStructures,FastAsyncVoxelSniper,WorldEditSelectionViewer"
         return q.main()
     q.f.run = check
     os.environ["FOCUS"] = "FAWE,WorldGuard"

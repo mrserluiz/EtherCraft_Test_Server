@@ -279,3 +279,7 @@ Retomar com teste de bordas da célula, alturas negativas, biomas heterogêneos 
 - N1 experimental no grupo ampliado com BetterStructures 2.7.19, FastAsyncVoxelSniper 3.3.0 e WorldEditSelectionViewer 1.5. Sem dependência ausente. Geração, pincéis e visualização no cliente seguem sem validação neste lote.
 
 Próximo perfil skript no workflow fawe-target.yml para revalidar Skript-WorldEdit com EC-P023. Manter pendentes EditSession.regenerate, seção nova e testes integrados. Não repetir os perfis cells e regions com os mesmos hashes sem alteração.
+
+## EC-P023 — Skript-WorldEdit
+
+[52844613617 / 163586614529](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52844613617/job/163586614529) bacd588. N2 experimental isolado por console no Paper 26.4.1 #93. FAWE EC-P023 ae26d71db230f9d8ac2b02e5477917511b83e62949285cd3a9a5977302b85a82 como provedor de WorldEdit, Skript 2.17.2 compilado da revisão 72c7400 SHA-256 00ead975fb0f4f9a683922bd306c1fbc47b8fe97b841feeae6e13cbf429e6e0a e Skript-WorldEdit 1.1.6 oficial SHA-256 77075a7a7856db568aac8afed18151ee620b84824e5b9b7ae65bd7527dbf36bd. Últimos releases dos dois projetos Skript conferidos no GitHub. Seleção de quatro blocos, escrita de ouro, persistência após reinício, restauração explícita para ar e controle externo preservado. Duas paradas limpas. Não cobre seleção por jogador.
