@@ -1,0 +1,32 @@
+name: BetterHud 26.4.1 adapter
+on:
+  push:
+    branches: [compat-lab-20261228]
+    paths: ["scripts/hud_target.py", ".github/workflows/hud-target.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: ethercraft-sequential-lab
+  cancel-in-progress: false
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: actions/checkout@v4
+        with:
+          repository: toxicity188/BetterHud
+          ref: 8f4b11dc4ffb30aeb4fb35632bb6ec1734546d76
+          path: hud
+          persist-credentials: false
+      - working-directory: hud
+        run: |
+          python3 ../scripts/hud_target.py
+          bash gradlew --no-daemon --max-workers=2 :nms:v26_R4:compileKotlin
