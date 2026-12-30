@@ -147,6 +147,39 @@ def main():
                 path = server / "console.log"
                 try:
                     f.run(server, REPORT, path, labels, cross)
+                    if active == {"MiniMOTD"} and focus:
+                        # Only edit the generated fixture after a clean stock boot.
+                        configs = list(plugs.glob("*/main.conf"))
+                        if len(configs) != 1:
+                            emit(blocked="MiniMOTD main.conf missing or ambiguous")
+                            return False, None
+                        cfg = configs[0]
+                        marker = "EtherCraftLab2641"
+                        updated, count = re.subn(r'(?m)^(\s*line1\s*[:=]\s*)"[^"\n]*"',
+                                                 rf'\g<1>"{marker}"', cfg.read_text())
+                        if not count:
+                            emit(blocked="MiniMOTD line1 format unknown")
+                            return False, None
+                        cfg.write_text(updated)
+                        original = f.java_status
+                        def verify_status():
+                            reply = original()
+                            if marker not in json.dumps(reply.get("description")):
+                                emit(blocked="Synthetic MOTD absent from Java status")
+                                raise RuntimeError("MOTD mismatch")
+                            emit(motd="Java status marker verified")
+                            return reply
+                        try:
+                            f.java_status = verify_status
+                            for cycle in (1, 2):
+                                path = server / f"motd-{cycle}.log"
+                                f.run(server, REPORT, path, labels, cross)
+                                if marker not in cfg.read_text():
+                                    emit(blocked="MOTD configuration lost")
+                                    return False, None
+                                emit(motd_restart=cycle, persisted=True)
+                        finally:
+                            f.java_status = original
                     emit(phase=phase, checks="passed", approval=False)
                     return True, None
                 except (RuntimeError, OSError, EOFError, subprocess.TimeoutExpired) as exc:

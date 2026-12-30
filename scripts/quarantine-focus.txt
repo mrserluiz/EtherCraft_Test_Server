@@ -1,1 +1,1 @@
-MiniMOTD # N1 isolado
+MiniMOTD # N2 status e persistencia
