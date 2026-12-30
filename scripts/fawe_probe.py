@@ -2,6 +2,8 @@
 import os
 from pathlib import Path
 import shutil
+import subprocess
+import zipfile
 import quarantine as q
 
 
@@ -18,7 +20,7 @@ def main():
         shutil.copyfile(jars[0], folder / "FAWE.jar")
         q.emit(experimental=jars[0].name, source="6ecb089e5dcf3aab532c5a7411afd4df26b8b8ef")
 
-    def check(server, report, path, labels, cross):
+    def verify(server, report, path, labels, cross):
         try:
             original(server, report, path, labels, cross)
         finally:
@@ -26,9 +28,27 @@ def main():
             for line in text.splitlines():
                 if ("Bukkit adapter" in line or "Failed to load" in line or "at com.sk89q.worldedit.bukkit.adapter.impl.v26_4_1" in line) and not q.f.SENSITIVE.search(line):
                     q.f.note(report, line[:300])
-        if "Using com.sk89q.worldedit.bukkit.adapter.impl.v26_4_1.PaperweightAdapter as the Bukkit adapter" not in text:
+        if "Using com.sk89q.worldedit.bukkit.adapter.impl.fawe.v26_4_1.PaperweightFaweAdapter as the Bukkit adapter" not in text:
             raise RuntimeError("Target adapter selection unverified")
         q.emit(target_adapter=True)
+
+    def check(server, report, path, labels, cross):
+        verify(server, report, path, labels, cross)
+        libs = [jars[0], *(server / "libraries").rglob("*.jar")]
+        subprocess.run(["javac", "-proc:none", "-cp", os.pathsep.join(map(str, libs)),
+                        "-d", str(server), "scripts/FaweProbe.java"], check=True)
+        with zipfile.ZipFile(server / "plugins/FaweProbe.jar", "w") as jar:
+            jar.write(server / "FaweProbe.class", "FaweProbe.class")
+            jar.writestr("plugin.yml", "name: FaweProbe\nmain: FaweProbe\nversion: '1'\n"
+                         "api-version: '1.21'\ndepend: [FastAsyncWorldEdit]\n")
+        for phase in ("WRITE", "PERSIST_RESTORE"):
+            if phase == "PERSIST_RESTORE":
+                (server / "verify-restart").touch()
+            verify(server, report, path, labels + ["FaweProbe"], cross)
+            if "[FaweProbe] EC_FAWE_" + phase not in path.read_text(errors="replace"):
+                q.emit(missing_marker=phase)
+                raise RuntimeError("FAWE functional check failed")
+            q.emit(verified=phase)
 
     q.m.select = lambda label: ("local", "EC-P022")
     q.f.modrinth = download
