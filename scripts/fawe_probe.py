@@ -13,10 +13,14 @@ def main():
         raise RuntimeError("Expected one FAWE Paper runtime")
     q.f.scan_jar(jars[0])
     original = q.f.run
+    select_official = q.m.select
+    download_official = q.f.modrinth
 
     def download(folder, label, mc, report):
         if label != "FAWE":
-            raise ValueError(label)
+            if label == "WorldEdit":
+                raise ValueError("Do not mix WorldEdit with FAWE")
+            return download_official(folder, label, mc, report)
         shutil.copyfile(jars[0], folder / "FAWE.jar")
         q.emit(experimental=jars[0].name, source="6ecb089e5dcf3aab532c5a7411afd4df26b8b8ef")
 
@@ -34,13 +38,13 @@ def main():
 
     def check(server, report, path, labels, cross):
         verify(server, report, path, labels, cross)
-        libs = [jars[0], *(server / "libraries").rglob("*.jar")]
+        libs = [jars[0], server / "plugins/WorldGuard.jar", *(server / "libraries").rglob("*.jar")]
         subprocess.run(["javac", "-proc:none", "-cp", os.pathsep.join(map(str, libs)),
                         "-d", str(server), "scripts/FaweProbe.java"], check=True)
         with zipfile.ZipFile(server / "plugins/FaweProbe.jar", "w") as jar:
             jar.write(server / "FaweProbe.class", "FaweProbe.class")
             jar.writestr("plugin.yml", "name: FaweProbe\nmain: FaweProbe\nversion: '1'\n"
-                         "api-version: '1.21'\ndepend: [FastAsyncWorldEdit]\n")
+                         "api-version: '1.21'\ndepend: [FastAsyncWorldEdit, WorldGuard]\n")
         for phase in ("WRITE", "PERSIST_RESTORE"):
             if phase == "PERSIST_RESTORE":
                 (server / "verify-restart").touch()
@@ -48,12 +52,20 @@ def main():
             if "[FaweProbe] EC_FAWE_" + phase not in path.read_text(errors="replace"):
                 q.emit(missing_marker=phase)
                 raise RuntimeError("FAWE functional check failed")
-            q.emit(verified=phase)
+            if "[FaweProbe] EC_WG_" + phase not in path.read_text(errors="replace"):
+                raise RuntimeError("Missing WorldGuard check")
+            q.emit(verified=phase, components=["FAWE", "WorldGuard"])
 
-    q.m.select = lambda label: ("local", "EC-P022")
+    q.m.select = lambda label: ("local", "EC-P022") if label == "FAWE" else select_official(label)
     q.f.modrinth = download
     q.f.run = check
-    os.environ["FOCUS"] = "FAWE"
+    os.environ["FOCUS"] = "FAWE,WorldGuard"
+    result = q.main()
+    if result:
+        return result
+    q.REPORT.rename(q.OUT / "fawe-worldguard.txt")
+    q.f.run = verify
+    os.environ["FOCUS"] += ",BetterStructures,FastAsyncVoxelSniper,WorldEditSelectionViewer"
     return q.main()
 
 

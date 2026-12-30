@@ -1,4 +1,4 @@
-name: FAWE target isolated probe
+name: FAWE sequential integration
 on:
   push:
     branches: [compat-lab-20261228]
