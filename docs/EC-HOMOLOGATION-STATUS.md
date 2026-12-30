@@ -291,3 +291,12 @@ Próximo perfil skript no workflow fawe-target.yml para revalidar Skript-WorldEd
 N2 experimental para o cuboide do Skript-WorldEdit também neste lote. WRITE e RESTORE confirmados com quatro blocos e controle externo. Para os outros quatro consumidores, este job acrescenta somente inicialização conjunta. Permanecem as evidências isoladas anteriores. Não certifica gameplay ou o catálogo completo.
 
 Próximo ciclo deve investigar EditSession.regenerate no EC-P023 comparando a implementação com World.regenerate e mantendo controle de borda. Ainda pendentes seção nova, consumidores com jogador, seleção visual, pincéis e estruturas. Não repetir o lote sem troca de hash ou cenário.
+
+## EC-P024 — regeneração padrão via EditSession
+
+Paper 26.4.1 #93, FAWE 2.16.4-SNAPSHOT fonte 6ecb089e5dcf3aab532c5a7411afd4df26b8b8ef, LICENSE.txt GPLv3. GitHub Releases consultado, última versão 2.16.3. Teste interno sem distribuição de JAR.
+
+- [Controle 52849574332 / 163603516178](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52849574332/job/163603516178) 05778f2, EC-P023 ae26d71db230f9d8ac2b02e5477917511b83e62949285cd3a9a5977302b85a82. EditSession.regenerate retornou true, mas após 100 ticks o alvo continuou GOLD_BLOCK. Controle IRON_BLOCK intacto. Falha funcional sem queda. Para o autor, EditSession incrementa changes e descarta o retorno de regenerateChunk delegado por PassthroughExtent. O valor interno não foi medido.
+- [Correção 52850740503 / 163607455872](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52850740503/job/163607455872) 6f38bb5, EC-P024 dd881ca8d0fe74093571905003d1a886d270220b4ec3d687e4a9db068f06a570. N2 experimental parcial. Somente para BukkitWorld exato, sem biome ou seed explícitos, delegar a World.regenerate com a sessão como destino, esvaziar a fila e devolver o resultado do adaptador. Alvo BEDROCK e vizinho IRON_BLOCK após 100 ticks. Nove verificações positivas incluindo bioma, paleta, restauração e fluxos com ALLOW_TICK_FLUIDS no processo descartável.
+
+Próximo ciclo testar undo da própria regeneração com histórico e seleção atravessando chunks, além de restrições de região. Revalidar perfis cells, regions e skript com hash novo antes de reintegrar. Sem extrapolar para wrappers, seed ou bioma explícitos, jogador ou produção.
