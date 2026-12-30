@@ -11,7 +11,8 @@ concurrency:
 jobs:
   compile:
     env:
-      FAWE_PROFILE: cells
+      FAWE_PROFILE: skript
+      FAWE_CONSUMERS: all
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -52,6 +53,13 @@ jobs:
         if: env.FAWE_PROFILE == 'skript'
         working-directory: upstream-skript
       - run: python3 -m pip install --target /tmp/ec-yaml PyYAML==6.0.3
+      - name: Validate WorldGuard before the combined Skript fixture
+        if: env.FAWE_PROFILE == 'skript' && env.FAWE_CONSUMERS == 'all'
+        run: |
+          FAWE_PROFILE=regions python3 scripts/fawe_probe.py
+          mv test-output/triage.txt test-output/fawe-regions.txt
+        env:
+          PYTHONPATH: /tmp/ec-yaml
       - run: python3 scripts/fawe_probe.py
         env:
           PYTHONPATH: /tmp/ec-yaml
