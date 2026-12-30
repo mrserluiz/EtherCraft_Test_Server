@@ -53,3 +53,4 @@ m.f.modrinth=download
 
 # Exact Paper release previously selected by compat-264-minimotd.yml.
 m.CANDIDATES["MiniMOTD"] = ("minimotd", "2.2.5", "Ch5nDFAs")
+m.CANDIDATES["CraftEngine"] = ("craftengine", "26.12.2", None)

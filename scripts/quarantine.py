@@ -15,7 +15,7 @@ f = m.f
 f.COMPAT_WARNING = re.compile(m.VIA_WARN.pattern + "|" + m.BRIG.pattern, re.I)
 OUT = Path("test-output")
 REPORT = OUT / "triage.txt"
-BRIDGE = {"Geyser-Spigot": ("geyser", "2.13.0-SNAPSHOT", 1358),
+BRIDGE = {"Geyser-Spigot": ("geyser", "2.13.0-SNAPSHOT", 1359),
           "floodgate": ("floodgate", "2.2.5-SNAPSHOT", 143)}
 CATALOG = set(m.PROFILES["expanded-all-original-deps"][0]) | BRIDGE.keys()
 
