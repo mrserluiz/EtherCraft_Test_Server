@@ -173,7 +173,31 @@ jobs:
           p.write_text(t.replace('"26.2", "26.3"','"26.2", "26.3", "26.4.1"'))
           PY
             # Compile the new adapter against target NMS before changing runtime version guards.
-            bash gradlew --no-daemon --stacktrace :worldedit-bukkit:adapters:adapter-26.4.1:compileJava
+            # Capture actual target bytecode signatures even when compilation fails.
+            rc=0
+            bash gradlew --no-daemon --stacktrace :worldedit-bukkit:adapters:adapter-26.4.1:compileJava || rc=$?
+            python3 - <<'PY'
+          import pathlib, zipfile, subprocess
+          roots=[pathlib.Path.home()/".gradle/caches",pathlib.Path(".gradle")]
+          names=["net.minecraft.util.ProblemReporter$Problem","net.minecraft.util.ProblemReporter","net.minecraft.world.level.chunk.ChunkAccess","net.minecraft.server.level.ServerLevel","net.minecraft.world.level.levelgen.structure.StructureStart"]
+          found=set()
+          for root in roots:
+              for p in root.rglob("*.jar"):
+                  try:
+                      with zipfile.ZipFile(p) as z:
+                          entries=set(z.namelist())
+                          for n in names:
+                              if n not in found and n.replace(".","/")+".class" in entries:
+                                  print("TARGET SIGNATURE",n,p,flush=True)
+                                  subprocess.run(["javap","-classpath",str(p),"-public",n],check=True)
+                                  found.add(n)
+                  except zipfile.BadZipFile:
+                      continue
+                  if len(found)==len(names): break
+              if len(found)==len(names): break
+          print("SIGNATURE COVERAGE",sorted(found))
+          PY
+            if [ "$rc" -ne 0 ]; then exit "$rc"; fi
           fi
           bash gradlew --no-daemon --stacktrace :worldedit-bukkit:shadowJar
       - name: Execute synthetic comparison
