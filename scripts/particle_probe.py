@@ -38,5 +38,5 @@ def probe(server, report, path, labels, cross):
 q.f.modrinth = fetch
 q.m.select = lambda label: ("local", "legacy") if label == "Skript" else select(label)
 q.f.run = probe
-os.environ["FOCUS"] = "Skript,Skript-Particle"
+os.environ["FOCUS"] = "Skript,Skript-Particle,SkBee,LuckPerms,Skript-LuckPerms,Skript-Reflect,Skript-Variables,Skript-YAML"
 raise SystemExit(q.main())

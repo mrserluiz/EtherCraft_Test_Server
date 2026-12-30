@@ -4,7 +4,8 @@ command /testlabprobe:
         set {_shape} to a circle with radius 3
         if radius of {_shape} is not 3:
             stop
-        if "PHASE" is "WRITE":
+        set {_phase} to "PHASE"
+        if {_phase} is "WRITE":
             if {ecprobe::radius} is set:
                 stop
             set radius of {_shape} to 7
