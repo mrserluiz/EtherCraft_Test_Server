@@ -283,3 +283,11 @@ Próximo perfil skript no workflow fawe-target.yml para revalidar Skript-WorldEd
 ## EC-P023 — Skript-WorldEdit
 
 [52844613617 / 163586614529](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52844613617/job/163586614529) bacd588. N2 experimental isolado por console no Paper 26.4.1 #93. FAWE EC-P023 ae26d71db230f9d8ac2b02e5477917511b83e62949285cd3a9a5977302b85a82 como provedor de WorldEdit, Skript 2.17.2 compilado da revisão 72c7400 SHA-256 00ead975fb0f4f9a683922bd306c1fbc47b8fe97b841feeae6e13cbf429e6e0a e Skript-WorldEdit 1.1.6 oficial SHA-256 77075a7a7856db568aac8afed18151ee620b84824e5b9b7ae65bd7527dbf36bd. Últimos releases dos dois projetos Skript conferidos no GitHub. Seleção de quatro blocos, escrita de ouro, persistência após reinício, restauração explícita para ar e controle externo preservado. Duas paradas limpas. Não cobre seleção por jogador.
+
+## EC-P023 — cinco dependentes reunidos
+
+[52845786166 / 163590622070](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52845786166/job/163590622070) 429884b. Paper 26.4.1 #93. FAWE_PROFILE=skript e FAWE_CONSUMERS=all. Mesmos três SHA-256 do job 163586614529, mais WorldGuard 7.0.22, BetterStructures 2.7.19, FastAsyncVoxelSniper 3.3.0 e WorldEditSelectionViewer 1.5 com hashes de EC-BASELINE.tsv. Os cinco dependentes retidos na queda original iniciaram juntos. Sete entradas, nenhuma dependência ausente, duas partidas e paradas limpas.
+
+N2 experimental para o cuboide do Skript-WorldEdit também neste lote. WRITE e RESTORE confirmados com quatro blocos e controle externo. Para os outros quatro consumidores, este job acrescenta somente inicialização conjunta. Permanecem as evidências isoladas anteriores. Não certifica gameplay ou o catálogo completo.
+
+Próximo ciclo deve investigar EditSession.regenerate no EC-P023 comparando a implementação com World.regenerate e mantendo controle de borda. Ainda pendentes seção nova, consumidores com jogador, seleção visual, pincéis e estruturas. Não repetir o lote sem troca de hash ou cenário.
