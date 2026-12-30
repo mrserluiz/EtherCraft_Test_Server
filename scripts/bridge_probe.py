@@ -72,7 +72,7 @@ def main():
 
     q.f.geyser_plugin = download
     q.f.run = probe
-    os.environ["FOCUS"] = "Geyser-Spigot,floodgate,CraftEngine,BetterModel"
+    os.environ["FOCUS"] = "Geyser-Spigot,floodgate,CraftEngine,BetterModel,BetterBedrockMenus,BedrockGUI,BedrockSkinRestorer"
     return q.main()
 
 
