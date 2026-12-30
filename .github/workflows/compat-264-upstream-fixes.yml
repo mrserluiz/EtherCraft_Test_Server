@@ -153,6 +153,18 @@ jobs:
               q.parent.mkdir(parents=True,exist_ok=True)
               q.write_text(t)
               if q!=p: p.unlink()
+          # EC-P015: target compiler confirms Structure.generate no longer accepts reference count.
+          for name,old,new in [
+              ("PaperweightAdapter.java","chunkPos, 0,","chunkPos,"),
+              ("PaperweightFaweAdapter.java","chunkPos,\n                        0,","chunkPos,")
+          ]:
+              p=next(dst.rglob(name))
+              t=p.read_text()
+              start=t.index("structure.generate(")
+              end=t.index(");",start)
+              call=t[start:end]
+              assert call.count(old)==1, name
+              p.write_text(t[:start]+call.replace(old,new)+t[end:])
           p=dst/"build.gradle.kts"
           p.write_text(p.read_text().replace("26.3.build.+","26.4.1.build.93-beta"))
           p=Path("settings.gradle.kts")
