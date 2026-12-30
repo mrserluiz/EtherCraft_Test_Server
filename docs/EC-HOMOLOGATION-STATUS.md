@@ -23,3 +23,35 @@ FAWE e BetterHud em paralelo, dependências e PetHorses; depois projetos própri
 ## Evidência principal
 https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52587364785
 Jobs aprovados: 162719609253, 162719609854, 162719610206.
+
+## Reconciliação parcial de 30/12/2026
+
+[Revalidação oficial 52715970550](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52715970550) no Paper 26.4.1 #93 BETA, SHA-256 ba670a4a7c901911a4c54a5ac234c20428db3ea5c50bacb11ca2c5d614f12d5f.
+
+[Índice por artefato e job](EC-STOCK.tsv) com 72 observações Modrinth de 57 nomes. Cada grupo identifica a composição testada no workflow compat-264-stock-revalidation. A coluna job corresponde ao sufixo /job/ID do link do run. O índice cobre linhas com versão, ID e SHA-512 disponíveis. Não é o inventário de produção.
+
+29 nomes distintos com evidência N1 em grupo nos quatro jobs verdes, com versão no enable, marcador individual, status Java, parada limpa e sem ERROR no log consultado. Próxima etapa para esses grupos é N2 por responsabilidade com persistência. Nos demais, isolar cada falha antes de atribuí-la aos demais componentes. Nenhuma soma com os resultados experimentais anteriores.
+
+- Vault sem SHA-256 upstream no job 163149559886. Manter verificação e buscar distribuição oficial verificável.
+- FastLoginPlus requer modo offline no job 163149559952. Investigar em ambiente isolado sem alterar autenticação de produção.
+- Rituals falhou ao interpretar opções de partículas no job 163149560016. Verificar versão e comandos do datapack.
+- Skript e transporte oficiais falharam. Preservar controles experimentais 162117092564, 162119054947 e 162117093007.
+- Run 52587364785, Geyser experimental 2.13.0-SNAPSHOT com Floodgate 2.2.5 b143. SHA-256 isolado 276c549ae936ed5a1d81331397283bbdb173b56ff8b98f4595334a76d1d9614d (job 162719609854) e misto 1716b3ba1ddd56ec1d03c0aa26b05544c5d6c43706bbec52367ed5258d8a477e (162719610206). Revalidar cada binário. No misto, InventoryRollbackPlus 1.8.6 experimental 9a34139a2e855587b438b1e1edc203e4bafbe7aadc6dbb48bdcf218eea58f369 passou cinco testes de serialização e leitura de PlayerData antes e depois do reinício.
+
+### [Ciclo 52724047943](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52724047943)
+
+- BetterModel 3.10.0-SNAPSHOT-566 N1 sem patch isolado (163176726221) e junto do CraftEngine 26.12.2 (163176726159). Próximo teste deve carregar um modelo sintético, criar item e verificar persistência após reinício. Renderização e interação exigem clientes em N3.
+- Ponte oficial 163176726528 bloqueada por Brigadier e aviso de compatibilidade ViaVersion 1185. Comparar com [1187](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52724400950), candidato Modrinth TfM1sYji identificado no job 162983832657. Não suprimir avisos.
+- InventoryRollbackPlus 163176726034 sem candidato Modrinth que declare 26.4.1. Nenhum novo JAR testado nesse job. Manter N2 experimental, validar restauração com jogador.
+- FAWE 2.16.3 isolado 163176726045 terminou em NoCapablePlatformException. Investigar falha inicial de registro da plataforma antes de modificar adaptador.
+- BetterHud 2.2.0-SNAPSHOT-449 isolado 163176726145 falhou no enable com lateinit property nms has not been initialized. Verificar seleção de implementação NMS no código original.
+
+### Instalação e reversão propostas
+
+Bloquear implantação até completar inventário, testes funcionais, integrações e autorização N4. Antes da janela, fechar gravações e criar snapshot consistente de servidor, Java, plugins originais, configurações, mundos, dados e bancos. Restaurar em ambiente segregado e verificar integridade. Preparar versões pelos hashes aprovados e registrar migrações. Subir dependências e consumidores em cópia, comparar inventários, permissões, modelos e conexões Java e Bedrock. Em caso de falha, impedir novas gravações, preservar logs, parar a instância e restaurar o conjunto inteiro do mesmo ponto, inclusive banco. Repetir verificações antes de reabrir.
+
+### Continuidade
+
+[EtherNMS 52724400951](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52724400951/job/163177931743) compilado e testado em Java 25 com assertions. O teste cobre a fundação de linkage. Ainda é necessário validar assinaturas no Paper real e integrar consumidores explicitamente.
+
+FAWE após EC-P020, comparar 163176725701 com 162942606967. Conferir assinaturas de ServerLevel, ChunkAccess, ProblemReporter e pós-processamento contra mappings da build alvo. Manter o adaptador dedicado. No workflow upstream-fixes, o disparo manual executa a matriz ampla. O push do arquivo executa o trio ViaVersion 1187.
