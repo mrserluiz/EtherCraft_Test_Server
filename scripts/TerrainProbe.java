@@ -21,13 +21,16 @@ public final class TerrainProbe extends JavaPlugin {
 
     private void start() {
         var world = Bukkit.getWorld("synthetic-world");
+        var settings = com.fastasyncworldedit.core.configuration.Settings.settings().EXPERIMENTAL;
+        getLogger().info("ALLOW_TICK_FLUIDS before=" + settings.ALLOW_TICK_FLUIDS);
+        settings.ALLOW_TICK_FLUIDS = true;
         var target = BukkitAdapter.adapt(world);
         var we = WorldEdit.getInstance();
         int y = world.getMaxHeight() - 18;
         world.getChunkAt(0, 0).addPluginChunkTicket(this);
-        var pos = BlockVector3.at(4, y, 4);
-        var before = world.getBiome(4, y, 4);
-        var neighbor = world.getBiome(8, y, 4);
+        var pos = BlockVector3.at(6, y, 6);
+        var before = world.getBiome(6, y, 6);
+        var neighbor = world.getBiome(10, y, 6);
         var replacement = before == org.bukkit.block.Biome.DESERT ? BiomeTypes.PLAINS : BiomeTypes.DESERT;
         var expected = BukkitAdapter.adapt(replacement);
         var floor = world.getBlockAt(10, world.getMinHeight(), 10);
@@ -46,7 +49,7 @@ public final class TerrainProbe extends JavaPlugin {
         world.getBlockAt(6,y,11).setType(Material.WATER, true);
         world.getBlockAt(14,y,11).setType(Material.LAVA, true);
         try (var edit = we.newEditSessionBuilder().world(target).fastMode(false).setSideEffectSet(SideEffectSet.defaults().with(SideEffect.NEIGHBORS)).build()) {
-            edit.setBiome(pos, replacement);
+            getLogger().info("setBiome accepted=" + edit.setBiome(pos, replacement));
             edit.setBlock(BlockVector3.at(2,y,11), BlockTypes.WATER.getDefaultState());
             edit.setBlock(BlockVector3.at(10,y,11), BlockTypes.LAVA.getDefaultState());
         } catch (Exception ex) {
@@ -54,11 +57,12 @@ public final class TerrainProbe extends JavaPlugin {
         }
         Bukkit.getScheduler().runTaskLater(this, () -> {
             getLogger().info("biome before=" + before.getKey() + " expected=" + expected.getKey() + " actual=" +
-                    world.getBiome(4,y,4).getKey() + " neighbor=" + neighbor.getKey() + " now=" + world.getBiome(8,y,4).getKey());
+                    world.getBiome(6,y,6).getKey() + " neighbor=" + neighbor.getKey() + " now=" + world.getBiome(10,y,6).getKey());
             for (int x : new int[]{2,6,10,14})
                 getLogger().info("channel=" + x + " source=" + world.getBlockAt(x,y,11).getBlockData()
                         + " flow=" + world.getBlockAt(x+1,y,11).getBlockData());
-            mark("BIOME", world.getBiome(4,y,4) == expected && world.getBiome(8,y,4) == neighbor);
+            getLogger().info("FAWE biome=" + target.getBiome(pos).id());
+            mark("BIOME", world.getBiome(6,y,6) == expected && world.getBiome(10,y,6) == neighbor);
             mark("WATER", world.getBlockAt(2,y,11).getType() == Material.WATER &&
                     world.getBlockAt(3,y,11).getType() == Material.WATER);
             mark("LAVA", world.getBlockAt(10,y,11).getType() == Material.LAVA &&
@@ -67,7 +71,7 @@ public final class TerrainProbe extends JavaPlugin {
                 edit.setBiome(pos, BukkitAdapter.adapt(before));
             }
             Bukkit.getScheduler().runTaskLater(this, () -> {
-                mark("RESTORE", world.getBiome(4,y,4) == before && world.getBiome(8,y,4) == neighbor);
+                mark("RESTORE", world.getBiome(6,y,6) == before && world.getBiome(10,y,6) == neighbor);
                 var p = BlockVector3.at(10, floor.getY(), 10);
                 Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
                     try (var edit = we.newEditSessionBuilder().world(target).fastMode(false).setSideEffectSet(SideEffectSet.defaults().with(SideEffect.NEIGHBORS)).build()) {
