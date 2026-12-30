@@ -184,3 +184,12 @@ Ainda faltam preparo em caldeirão, permissões de jogador e economia. Não infe
 - N1 isolado sem patch, [52798290932 / 163428923491](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52798290932/job/163428923491). Modrinth SFHXVWPw e 8PcSaPJW, SHA-256 idênticos às respectivas linhas de EC-BASELINE.tsv. O segundo requer Veinminer. Consulta pelo log do job após HTTP 403 no download do ZIP.
 - N2 parcial do complemento, [52798675595 / 163430212907](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52798675595/job/163430212907). Três partidas sequenciais. Paper aceitou veinminer_enchantment:veinminer na picareta de diamante e a chave apareceu nos dados do baú na escrita e após reinício sem reescrita. Persistência pelo mundo do Paper. Avisos de depreciação de Actions e setup-java pendentes de manutenção.
 - Aguardando evidência de mineração em cadeia, permissões, drops e durabilidade com e sem encantamento em Java e Bedrock. Não repetir o teste do baú para os mesmos hashes. Próximo ciclo independente deve revisar a cobertura de Chunky e testar progresso e retomada de geração se pendentes. Vault continua na fila.
+
+## Chunky 1.5.123 — Paper 26.4.1 #93
+
+N2 isolado aprovado sem patch para geração, pausa e retomada manual. Modrinth OHR5NWjD, SHA-256 3666cb5fe003a977db0d4acc3519584d3a08f3ddb2d0dd9f92e99ca54e58dc3b, sem dependências obrigatórias de plugins.
+
+- [52801076946 / 163438436137](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52801076946/job/163438436137) pausou e encerrou normalmente. O verificador ignorou a subpasta minecraft. Sem queda ou suspeito para quarentena.
+- [52801393287 / 163439497895](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52801393287/job/163439497895) confirmou plugins/Chunky/tasks/minecraft/overworld.properties. Centro 8192,8192 e raio 1024. Primeira pausa em 749 chunks, SHA-256 ecb8a523530a9ecfd8e529668c7cac362aacebb07b7ae781243566f082f8bd21. Após reinício e chunky continue, segunda pausa em 1463, SHA-256 0e1a0e8b5021ad99a25971769c0c26a8d8a0ca6464ede1351795f16ff7b19030.
+
+Não mede conclusão integral da região ou integração com geradores personalizados. Próximo ciclo deve conferir cobertura de InvSeePlusPlus e dependências antes de testar inventário sintético offline. Manter Vault na fila.
