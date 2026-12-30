@@ -106,3 +106,21 @@ Paper 26.4.1 #93. Consulta Modrinth sem versão que declare o alvo para FAWE 2.1
 - [52738646930 / 163226010048](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52738646930/job/163226010048) FAWE Paper 2.16.4-SNAPSHOT SHA-256 ab63eb3bd78b593833e71fd178b8146e07957d0ec97ca89b4cd9b579e74c15a4, mesmo hash nos dois jobs. N2 experimental isolado aprovado para edição simples. Três partidas e paradas limpas com seleção do adaptador v26_4_1. Primeiro ciclo sem probe. O segundo escreveu ouro via EditSession e verificou via Bukkit. O terceiro confirmou o ouro após reinício e restaurou ar via EditSession. Nenhum JAR publicado.
 
 Próxima etapa em job sequencial separado: reintegrar WorldGuard com o mesmo FAWE experimental, evitando que o resolvedor baixe o original. Depois verificar BetterStructures, FastAsyncVoxelSniper, Skript-WorldEdit com Skript funcional e WorldEditSelectionViewer. Manter FAWE oficial em quarentena. Testar filas grandes, undo, fluidos, geração de estruturas, biomas e regeneração com seed antes de aprovação ampla. N3 e N4 pendentes. A rotina quarantine-focus padrão ainda seleciona o FAWE oficial.
+
+### Reintegração sequencial de dependentes do FAWE
+
+[52741538170 / 163235719311](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52741538170/job/163235719311) no Paper 26.4.1 #93, commit da4b8c7. FAWE experimental 2.16.4-SNAPSHOT EC-P022 com WorldGuard oficial 7.0.22. N2 sintético aprovado para as operações verificadas. A região WorldGuard reteve a flag BUILD=DENY e os pontos de limite testados após reinício, depois foi removida. O FAWE gravou ouro fora da região, verificou persistência e restaurou ar. Não foi simulada tentativa de construção por jogador dentro da região. Três ciclos limpos.
+
+Na sequência, N1 do grupo com BetterStructures 2.7.19, FastAsyncVoxelSniper 3.3.0 e WorldEditSelectionViewer 1.5. Dependências satisfeitas pelo FAWE experimental. Testar geração, pincéis e exibição de seleção em N2/N3. BetterStructures 2.8.0 disponível no Modrinth, sem declaração explícita de 26.4.1 na consulta. Mantido o original do controle. Não substituir o FAWE oficial em produção.
+
+SHA-256 e dependências diretas dos artefatos verificados no segundo lote
+
+- BetterStructures (WorldEdit) e8833a399152e33cf6a5702270163540821bafbc3bcb5767365c690ef3bdabfb
+- FAWE (sem dependência obrigatória declarada) ab63eb3bd78b593833e71fd178b8146e07957d0ec97ca89b4cd9b579e74c15a4
+- FastAsyncVoxelSniper (FastAsyncWorldEdit) c357d873f41d6d34b454def64fadc8c0e7cbd6bb6561eda041962d5472a3f41d
+- WorldEditSelectionViewer (WorldEdit) abfa71a748cfbc25b61b60a053a931a9e3615c394395f07070431811261c9a5a
+- WorldGuard (WorldEdit) 63cd44720f57312dc23bdeddab8996c4a9453f977ed7fece546fedb916e42291
+
+[52742536342 / 163239091755](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52742536342/job/163239091755) no Paper 26.4.1 #93, commit ae4d10b. N1 experimental do trio, mesmo FAWE EC-P022 acima como provedor de WorldEdit, Skript 2.17.2 compilado da revisão 72c740067ca37fce2f975a3f3be0ebc182911660 SHA-256 00ead975fb0f4f9a683922bd306c1fbc47b8fe97b841feeae6e13cbf429e6e0a e Skript-WorldEdit 1.1.6 oficial SHA-256 77075a7a7856db568aac8afed18151ee620b84824e5b9b7ae65bd7527dbf36bd. Dependências Skript e WorldEdit satisfeitas. O comando sintético do Skript passou. Não exercita a sintaxe específica do addon. Não há atualização declarada para 26.4.1 nas versões Modrinth consultadas.
+
+Os cinco consumidores retidos pela queda do FAWE original têm N1 com o experimental em grupos separados. Não há validação simultânea dos cinco. Próxima etapa: testar operações do addon via script sintético de seleção, persistência e undo, investigar BetterHud e Rituals se houver bloqueio. O perfil atual de fawe-target.yml usa o trio Skript. Para o controle de regiões usar o perfil sem FAWE_PROFILE. Preservar o SHA do FAWE e não repetir grupos inalterados.
