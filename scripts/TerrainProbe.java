@@ -29,7 +29,7 @@ public final class TerrainProbe extends JavaPlugin {
             Object palette = section.getClass().getMethod("getBiomes").invoke(section);
             Object holder = Class.forName("net.minecraft.world.level.chunk.PalettedContainerRO")
                     .getMethod("get", int.class, int.class, int.class)
-                    .invoke(palette, 1, (y & 15) >> 2, 1);
+                    .invoke(palette, 6, y & 15, 6);
             String key = Class.forName("net.minecraft.core.Holder").getMethod("unwrapKey").invoke(holder).toString();
             getLogger().info("palette " + phase + " section=" + index + " raw=" + key
                     + " bukkit=" + world.getBiome(6,y,6).getKey());

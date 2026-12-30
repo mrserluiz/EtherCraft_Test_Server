@@ -112,3 +112,24 @@ for fluid in ("LAVA", "WATER"):
 replace_one("PaperweightAdapter.java",
             r"if \(dataVersion != Constants.DATA_VERSION_MC_26_3\) \{[^{}]*\{[^{}]*\}[^{}]*\}",
             'if (dataVersion != 5141) {\n            throw new RuntimeException("Expected 26.4.1 data version 5141");\n        }')
+
+# EC-P023: Paper 26.4.1 uses block coordinates. FAWE queues 4^3 cells.
+replace_one("PaperweightAdapter.java", re.escape("chunk.getBiome(x >> 2, y >> 2, z >> 2)"),
+            "chunk.getBiome(x, y, z)")
+replace_one("PaperweightGetBlocks.java", re.escape("section.getBiome(x >> 2, (y & 15) >> 2, z >> 2)"),
+            "section.getBiome(x & 15, y & 15, z & 15)")
+for name, field in [("PaperweightGetBlocks.java", "sectionBiomes"),
+                    ("PaperweightPlatformAdapter.java", "biomes")]:
+    replace_one(name, r"for \(int y = 0(?:, index = 0)?; y < 4; y\+\+\) \{\s*"
+                r"for \(int z = 0; z < 4; z\+\+\) \{\s*"
+                r"for \(int x = 0; x < 4; x\+\+, index\+\+\) \{\s*"
+                + re.escape("BiomeType biomeType = " + field + "[index];"),
+                """for (int y = 0; y < 16; y++) {
+            for (int z = 0; z < 16; z++) {
+                for (int x = 0; x < 16; x++) {
+                    BiomeType biomeType = """ + field + """[((y >> 2) << 4) | ((z >> 2) << 2) | (x >> 2)];""")
+replace_one("PaperweightPlatformAdapter.java", re.escape("MathMan.longArrayLength(bitsPerEntryNonZero, 64)"),
+            "MathMan.longArrayLength(bitsPerEntryNonZero, 4096)")
+replace_one("PaperweightPlatformAdapter.java", re.escape("new LinkedList<>(Set.of(biomes))"),
+            "new java.util.LinkedHashSet<>(java.util.Arrays.asList(biomes))")
+replace_one("PaperweightPlatformAdapter.java", r"int index = 0;\s*(?=for \(int y = 0; y < 16; y\+\+\) \{\s*for \(int z = 0; z < 16; z\+\+\) \{\s*for \(int x = 0; x < 16; x\+\+\) \{\s*BiomeType biomeType)", "")
