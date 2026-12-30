@@ -34,26 +34,33 @@ public final class TerrainProbe extends JavaPlugin {
         if (original != Material.BEDROCK) throw new IllegalStateException("Expected bedrock");
         floor.setType(Material.GOLD_BLOCK, false);
         control.setType(Material.IRON_BLOCK, false);
-        for (int x : new int[]{3, 11}) {
+        for (int x : new int[]{2, 6, 10, 14}) {
             for (int dx = -1; dx <= 2; dx++)
                 for (int dz = -1; dz <= 1; dz++)
                     for (int dy = -1; dy <= 1; dy++)
                         if (dy != 0 || dz != 0 || dx < 0 || dx > 1)
                             world.getBlockAt(x + dx, y + dy, 11 + dz).setType(Material.GLASS, false);
         }
+        world.getBlockAt(6,y,11).setType(Material.WATER, true);
+        world.getBlockAt(14,y,11).setType(Material.LAVA, true);
         try (var edit = we.newEditSession(target)) {
             edit.setBiome(pos, replacement);
-            edit.setBlock(BlockVector3.at(3,y,11), BlockTypes.WATER.getDefaultState());
-            edit.setBlock(BlockVector3.at(11,y,11), BlockTypes.LAVA.getDefaultState());
+            edit.setBlock(BlockVector3.at(2,y,11), BlockTypes.WATER.getDefaultState());
+            edit.setBlock(BlockVector3.at(10,y,11), BlockTypes.LAVA.getDefaultState());
         } catch (Exception ex) {
             throw new IllegalStateException(ex);
         }
         Bukkit.getScheduler().runTaskLater(this, () -> {
+            getLogger().info("biome before=" + before + " expected=" + expected + " actual=" +
+                    world.getBiome(4,y,4) + " neighbor=" + neighbor + " now=" + world.getBiome(8,y,4));
+            for (int x : new int[]{2,6,10,14})
+                getLogger().info("channel=" + x + " source=" + world.getBlockAt(x,y,11).getBlockData()
+                        + " flow=" + world.getBlockAt(x+1,y,11).getBlockData());
             mark("BIOME", world.getBiome(4,y,4) == expected && world.getBiome(8,y,4) == neighbor);
-            mark("WATER", world.getBlockAt(3,y,11).getType() == Material.WATER &&
-                    world.getBlockAt(4,y,11).getType() == Material.WATER);
-            mark("LAVA", world.getBlockAt(11,y,11).getType() == Material.LAVA &&
-                    world.getBlockAt(12,y,11).getType() == Material.LAVA);
+            mark("WATER", world.getBlockAt(2,y,11).getType() == Material.WATER &&
+                    world.getBlockAt(3,y,11).getType() == Material.WATER);
+            mark("LAVA", world.getBlockAt(10,y,11).getType() == Material.LAVA &&
+                    world.getBlockAt(11,y,11).getType() == Material.LAVA);
             try (var edit = we.newEditSession(target)) {
                 edit.setBiome(pos, BukkitAdapter.adapt(before));
             }
@@ -65,7 +72,10 @@ public final class TerrainProbe extends JavaPlugin {
                         mark("REGEN", edit.regenerate(new CuboidRegion(target, p, p)));
                     }
                     Bukkit.getScheduler().runTaskLater(this, () ->
-                        mark("BOUNDARY", floor.getType() == original && control.getType() == Material.IRON_BLOCK), 40L);
+                        {
+                            getLogger().info("regen target=" + floor.getType() + " control=" + control.getType());
+                            mark("BOUNDARY", floor.getType() == original && control.getType() == Material.IRON_BLOCK);
+                        }, 100L);
                 });
             }, 30L);
         }, 90L);
