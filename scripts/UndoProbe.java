@@ -1,3 +1,5 @@
+import com.sk89q.worldedit.regions.CuboidRegion;
+import com.sk89q.worldedit.regions.Region;
 import com.sk89q.worldedit.WorldEdit;
 import com.sk89q.worldedit.bukkit.BukkitAdapter;
 import com.sk89q.worldedit.math.BlockVector3;
@@ -35,6 +37,49 @@ public final class UndoProbe extends JavaPlugin {
         }
     }
 
+    private void checkFloor(org.bukkit.World world, boolean seed, boolean regenerated) {
+        for (int x = 13; x <= 18; x++)
+            for (int z = 13; z <= 18; z++) {
+                var block = world.getBlockAt(x, world.getMinHeight(), z);
+                boolean allowed = x >= 15 && x <= 16 && z >= 15 && z <= 16;
+                var expected = allowed ? Material.GOLD_BLOCK : Material.IRON_BLOCK;
+                if (seed) {
+                    if (block.getType() != Material.BEDROCK) throw new IllegalStateException("Unexpected floor");
+                    block.setType(expected, false);
+                }
+                if (allowed && regenerated) expected = Material.BEDROCK;
+                if (block.getType() != expected)
+                    throw new IllegalStateException("Floor mismatch " + x + "," + z + " got " + block.getType());
+            }
+    }
+
+    private void regen(org.bukkit.World world) {
+        checkFloor(world, true, false);
+        int y = world.getMinHeight();
+        var target = BukkitAdapter.adapt(world);
+        var we = WorldEdit.getInstance();
+        var allowed = new CuboidRegion(target, BlockVector3.at(15,y,15), BlockVector3.at(16,y,16));
+        var selection = new CuboidRegion(target, BlockVector3.at(14,y,14), BlockVector3.at(17,y,17));
+        Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
+            var edit = we.newEditSessionBuilder().world(target).fastMode(false)
+                    .allowedRegions(new Region[]{allowed}).changeSet(false, null).build();
+            try (edit) {
+                if (!edit.regenerate(selection)) throw new IllegalStateException("Regeneration rejected");
+            }
+            Bukkit.getScheduler().runTaskLater(this, () -> {
+                checkFloor(world, false, true);
+                getLogger().info("EC_UNDO_REGEN_4");
+                try (var destination = we.newEditSession(target)) {
+                    edit.undo(destination);
+                }
+                Bukkit.getScheduler().runTaskLater(this, () -> {
+                    checkFloor(world, false, false);
+                    getLogger().info("EC_UNDO_RESTORED_4");
+                }, 60L);
+            }, 80L);
+        });
+    }
+
     @Override public void onEnable() {
         Bukkit.getScheduler().runTaskLater(this, () -> {
             var world = Bukkit.getWorld("synthetic-world");
@@ -57,6 +102,7 @@ public final class UndoProbe extends JavaPlugin {
                 }
                 Bukkit.getScheduler().runTaskLater(this, () -> {
                     verify(world, Material.AIR, "AIR");
+                    regen(world);
                 }, 40L);
             }, 40L);
         }, 40L);

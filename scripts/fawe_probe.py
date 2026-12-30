@@ -109,12 +109,20 @@ def main():
                 jar.write(server / "UndoProbe.class", "UndoProbe.class")
                 jar.writestr("plugin.yml", "name: UndoProbe\nmain: UndoProbe\nversion: '1'\n"
                              "api-version: '1.21'\ndepend: [FastAsyncWorldEdit]\n")
-            verify(server, report, path, labels + ["UndoProbe"], cross)
+            def wait_for_undo():
+                import time
+                for _ in range(70):
+                    log = path.read_text(errors="replace")
+                    if "EC_UNDO_RESTORED_4" in log or "Exception" in log.split("EC_UNDO_AIR_512")[-1] and "EC_UNDO_AIR_512" in log:
+                        break
+                    time.sleep(1)
+                yield "plugins"
+            verify(server, report, path, labels + ["UndoProbe"], cross, wait_for_undo())
             log = path.read_text(errors="replace")
             markers = [line.split("EC_UNDO_")[-1] for line in log.splitlines()
                        if "[UndoProbe] EC_UNDO_" in line]
             q.emit(undo=markers)
-            if markers != ["INITIAL_512", "GOLD_512", "AIR_512"]:
+            if markers != ["INITIAL_512", "GOLD_512", "AIR_512", "REGEN_4", "RESTORED_4"]:
                 raise RuntimeError("Native undo not confirmed")
             if os.environ.get("FAWE_PROFILE") == "cells":
                 (server / "plugins/UndoProbe.jar").rename(server / "UndoProbe.jar")
