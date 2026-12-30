@@ -188,6 +188,15 @@ jobs:
                   assert old in t, (name,old)
                   t=t.replace(old,new)
               p.write_text(t)
+          # EC-P020: target collector and section biome APIs.
+          for name,old,new in [
+              ("PaperweightLoggingProblemReporter.java","!delegate.isEmpty()","delegate.hasAnyProblems()"),
+              ("PaperweightGetBlocks.java","section.getNoiseBiome(","section.getBiome(")
+          ]:
+              p=next(dst.rglob(name))
+              t=p.read_text()
+              assert t.count(old)==1, (name,old)
+              p.write_text(t.replace(old,new))
           p=dst/"build.gradle.kts"
           p.write_text(p.read_text().replace("26.3.build.+","26.4.1.build.93-beta"))
           p=Path("settings.gradle.kts")
