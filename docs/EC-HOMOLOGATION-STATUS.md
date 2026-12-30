@@ -266,3 +266,7 @@ Paper 26.4.1 #93, mesmo SHA-256 ab63eb3bd78b593833e71fd178b8146e07957d0ec97ca89b
 N2 experimental parcial, nove verificações positivas. Bukkit e paleta confirmaram lukewarm_ocean → desert → lukewarm_ocean, com controle Bukkit prévio e vizinho x=10 preservado. Água e lava com ALLOW_TICK_FLUIDS ligado só no processo de teste. World.regenerate restaurou bedrock e manteve ferro vizinho. EditSession.regenerate segue pendente. Sem publicação de JAR.
 
 Retomar com teste de bordas da célula, alturas negativas, biomas heterogêneos e persistência após reinício. Verificar o caminho de seção nova, undo e consumidores com o hash novo antes de reintegrar. Não transferir automaticamente aprovações EC-P022.
+
+## EC-P023 — persistência de bioma e undo
+
+[52842304005 / 163578778256](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52842304005/job/163578778256) a6517d1. Paper 26.4.1 #93, FAWE SHA-256 ae26d71db230f9d8ac2b02e5477917511b83e62949285cd3a9a5977302b85a82. N2 experimental isolado. Cinco partidas com parada limpa. UndoProbe e EtherNMS confirmaram ar, ouro e ar em 512 blocos. BiomeProbe verificou 4096 posições entre Y -32 e -17. Edição em (15,-17,15) alterou a célula de 64 posições de planície para deserto. As outras 4032 mantiveram floresta e savana alternadas. Após reinício a edição persistiu. Restauração explícita via setBiome confirmada em nova partida somente de leitura. Não cobre undo de bioma ou criação de seção ausente.
