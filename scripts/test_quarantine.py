@@ -31,8 +31,8 @@ class QuarantineTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             jar = Path(tmp) / "A.jar"
             with ZipFile(jar, "w") as z:
-                z.writestr("paper-plugin.yml", "dependencies: [Support]")
-            self.assertEqual(q.dependencies(jar), ({"Support"}, set()))
+                z.writestr("paper-plugin.yml", "dependencies: [Support, {name: Vault, required: false}, {name: Base, required: true}]")
+            self.assertEqual(q.dependencies(jar), ({"Support", "Base"}, set()))
 
     def test_sequence(self):
         seen = []

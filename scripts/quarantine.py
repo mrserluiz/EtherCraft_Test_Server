@@ -32,7 +32,11 @@ def dependencies(jar):
     if key == "paper-plugin.yml":
         sections = data.get("dependencies") or {}
         if isinstance(sections, list):
-            required.update(sections)
+            for entry in sections:
+                if isinstance(entry, str):
+                    required.add(entry)
+                elif entry.get("required", True):
+                    required.add(entry["name"])
         else:
             for section in sections.values():
                 required.update(n for n, v in section.items() if (v or {}).get("required", True))
@@ -107,6 +111,8 @@ def main():
                 with jar.open("rb") as stream:
                     digest = hashlib.file_digest(stream, "sha256").hexdigest()
                 emit(plugin=k, descriptor=name, sha256=digest, requires=sorted(deps))
+                if k == "TrainCarts":
+                    deps.add("BKCommonLib")
                 if k == "Geyser-Spigot":
                     deps.add("floodgate")
                 if focus:
