@@ -19,5 +19,5 @@ jobs:
           java-version: '25'
       - run: |
           mkdir -p /tmp/ether-nms-classes
-          javac --release 25 -d /tmp/ether-nms-classes $(find ether-nms/src -name '*.java')
-          java -cp /tmp/ether-nms-classes dev.ethercraft.nms.EtherNmsTest
+          javac -Xlint:all --release 25 -d /tmp/ether-nms-classes $(find ether-nms/src -name '*.java')
+          java -ea -cp /tmp/ether-nms-classes dev.ethercraft.nms.EtherNmsTest

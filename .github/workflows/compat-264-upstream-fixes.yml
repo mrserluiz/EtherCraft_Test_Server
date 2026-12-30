@@ -16,7 +16,7 @@ jobs:
       max-parallel: 5
       matrix:
         mc: ['26.4.1']
-        profile: ["bettermodel-only", "models-craft", "bridge-update", "bridge-patched", "fawe-stock-control", "betterhud-only", "fawe-source-port", "rollback-latest"]
+        profile: ${{ fromJSON(github.event_name == 'push' && '["via-1187", "bridge-1187", "bridge-cloud-1187"]' || '["bettermodel-only", "models-craft", "bridge-update", "bridge-patched", "fawe-stock-control", "betterhud-only", "fawe-source-port", "rollback-latest", "via-1187", "bridge-1187", "bridge-cloud-1187"]') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -104,7 +104,7 @@ jobs:
           GRADLE
           gradle --no-daemon --stacktrace -I "$RUNNER_TEMP/mojang-repository.init.gradle" shadowJar
       - uses: actions/checkout@v4
-        if: matrix.profile == 'geyser-cloud-patched' || matrix.profile == 'rollback-geyser-patched' || matrix.profile == 'bridge-patched'
+        if: matrix.profile == 'geyser-cloud-patched' || matrix.profile == 'rollback-geyser-patched' || matrix.profile == 'bridge-patched' || matrix.profile == 'bridge-cloud-1187'
         with:
           repository: GeyserMC/Geyser
           ref: 1e292fe20d4a38bf5230cb49df1ebfa85af50a12
@@ -112,14 +112,14 @@ jobs:
           submodules: recursive
           persist-credentials: false
       - uses: actions/checkout@v4
-        if: matrix.profile == 'geyser-cloud-patched' || matrix.profile == 'rollback-geyser-patched' || matrix.profile == 'bridge-patched'
+        if: matrix.profile == 'geyser-cloud-patched' || matrix.profile == 'rollback-geyser-patched' || matrix.profile == 'bridge-patched' || matrix.profile == 'bridge-cloud-1187'
         with:
           repository: nalart11/cloud-minecraft
           ref: 0f0700efc48332de8a59d9badb9b14ace776a0de
           path: upstream-cloud
           persist-credentials: false
       - name: Build Geyser with pinned Cloud PR 175
-        if: matrix.profile == 'geyser-cloud-patched' || matrix.profile == 'rollback-geyser-patched' || matrix.profile == 'bridge-patched'
+        if: matrix.profile == 'geyser-cloud-patched' || matrix.profile == 'rollback-geyser-patched' || matrix.profile == 'bridge-patched' || matrix.profile == 'bridge-cloud-1187'
         working-directory: upstream-geyser
         run: |
           git rev-parse HEAD
@@ -274,7 +274,12 @@ jobs:
           m.PROFILES["betterhud-only"]=(["BetterHud"],False)
           m.PROFILES["models-craft"]=(["CraftEngine","BetterModel"],False)
           m.PROFILES["bridge-patched"]=m.PROFILES["bridge-update"]
-          if profile in ("craftengine-update","bridge-update","bridge-patched","models-craft"):
+          m.PROFILES["via-1187"]=(["ViaVersion"],False)
+          for key in ("bridge-1187","bridge-cloud-1187"):
+              m.PROFILES[key]=m.PROFILES["bridge-update"]
+          if profile.endswith("-1187"):
+              m.CANDIDATES["ViaVersion"]=("viaversion","5.13.3-SNAPSHOT+1187","TfM1sYji")
+          if profile in ("bridge-1187","bridge-cloud-1187","craftengine-update","bridge-update","bridge-patched","models-craft"):
               m.CANDIDATES["CraftEngine"]=("craftengine","26.12.2",None)
           source_builds={}
           if profile.startswith("fawe-source-"):
@@ -458,7 +463,7 @@ jobs:
                       m.f.note(report,"PASS: synthetic PlayerData "+phase+"; not live player restoration")
               m.f.run=run_serialization
           def geyser_current(plugs,project,version,build,name,report):
-              if project=="geyser" and profile in ("geyser-cloud-patched","rollback-geyser-patched","bridge-patched"):
+              if project=="geyser" and profile in ("geyser-cloud-patched","rollback-geyser-patched","bridge-patched","bridge-cloud-1187"):
                   import shutil, hashlib, zipfile
                   jars=[]
                   for p in Path("upstream-geyser/bootstrap/spigot/build/libs").glob("*.jar"):
@@ -469,7 +474,7 @@ jobs:
                   shutil.copyfile(jars[0],plugs/(name+".jar"))
                   m.f.note(report,"EXPERIMENTAL Geyser Cloud PR175 SHA256="+hashlib.sha256(jars[0].read_bytes()).hexdigest())
                   return
-              if project=="geyser" and profile in ("geyser-update","bridge-update","geyser-only-control","geyser-via-control","geyser-debug-control"):
+              if project=="geyser" and profile in ("geyser-update","bridge-update","bridge-1187","geyser-only-control","geyser-via-control","geyser-debug-control"):
                   base="https://download.geysermc.org/v2/projects/geyser/versions/latest/builds/latest"
                   info=m.f.api(base,"download.geysermc.org")
                   actual=info["build"]
