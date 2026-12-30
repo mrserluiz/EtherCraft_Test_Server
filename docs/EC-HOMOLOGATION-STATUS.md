@@ -230,3 +230,13 @@ Próximo lote focado sugerido com CustomJukebox e JukeboxBedrock, conferindo ant
 - Geyser experimental 1e292fe + Cloud PR175 0f0700e SHA-256 f9d08e0b8f273a8e2c636a2e8f087cc277dfe3c180e0899c46934ae10d2740dc e Floodgate #143 139e2cf7fbe5cc58f2533c1fc560395cbf1b7cd304667c6b19537e1486c628f1.
 
 Pendente validar recebimento no cliente, discos, volume e troca de mundo Java/Bedrock. Próximo ciclo deve revisar atualizações oficiais FAWE e EtherNMS e comparar com a falha isolada antes de novo teste. Preservar o bloqueio Brigadier oficial.
+
+## FAWE EC-P022 e EtherNMS 0.1 — quatro chunks no Paper 26.4.1 #93
+
+GitHub Releases e Modrinth continuam em FAWE 2.16.3 lmHhJ4ZF. Reutilizar a queda isolada anterior do oficial. O último erro de quarentena da extensão Jukebox já tem comparação com a ponte em 52812040081.
+
+[52814548444 / 163484510179](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52814548444), de4bc03. N2 experimental isolado para edição e undo em memória. FAWE 2.16.4-SNAPSHOT EC-P022 SHA-256 ab63eb3bd78b593833e71fd178b8146e07957d0ec97ca89b4cd9b579e74c15a4. Fonte EtherNms.java SHA-256 56f2dc6bda43db97ceccec9ae62fcfde5028955c86f2ead136dbf5f273b80542 incorporada somente ao verificador UndoProbe.
+
+Cubo 8×8×8 em x e z de 12 a 19. INITIAL_512, GOLD_512 e AIR_512 confirmados. Bukkit conferiu o material nas 1536 leituras. EtherNMS validou CraftWorld.getHandle, BlockPos.asLong e of, ServerLevel.getBlockState e BlockState.isAir. A leitura NMS distingue ar de sólido neste cenário. O FAWE mantém o próprio adaptador. Não inferir integração dos demais consumidores ou desempenho em grandes volumes.
+
+Próximo ciclo focado em biomas com restauração e controle de vizinhança. Fluidos e regeneração permanecem pendentes. Não repetir undo isolado com estes hashes sem alteração.
