@@ -14,29 +14,49 @@ public final class InvProbe extends JavaPlugin {
     private void probe() {
         var api = ((InvseePlusPlus) getServer().getPluginManager().getPlugin("InvSeePlusPlus")).getApi();
         var id = UUID.fromString("00000000-0000-4000-8000-000000000715");
-        api.mainSpectatorInventory(id, "ECFixture715").thenAccept(response ->
-            getServer().getScheduler().runTask(this, () -> {
-                var inv = response.getInventory();
-                var expected = new ItemStack(Material.EMERALD, 7);
-                String phase;
-                try {
-                    phase = Files.readString(Path.of("phase.txt"));
-                } catch (java.io.IOException ex) {
-                    throw new IllegalStateException(ex);
-                }
-                if (phase.equals("WRITE")) {
-                    if (inv.getItem(4) != null && !inv.getItem(4).getType().isAir())
-                        throw new IllegalStateException("Expected empty slot");
-                    inv.setItem(4, expected);
-                    api.saveInventory(inv).thenAccept(result -> {
-                        getLogger().info(result.isSaved() ? "EC_INV_WRITE" : "SAVE_FAILED");
-                    }).exceptionally(this::failure);
-                } else if (expected.equals(inv.getItem(4))) {
-                    getLogger().info("EC_INV_READ");
-                } else {
-                    throw new IllegalStateException("Missing emeralds");
-                }
-            })).exceptionally(this::failure);
+        String phase;
+        try {
+            phase = Files.readString(Path.of("phase.txt"));
+        } catch (java.io.IOException ex) {
+            throw new IllegalStateException(ex);
+        }
+        if (!phase.equals("ENDER")) {
+            api.mainSpectatorInventory(id, "ECFixture715").thenAccept(response ->
+                getServer().getScheduler().runTask(this, () -> {
+                    var inv = response.getInventory();
+                    if (checkSlot(inv, new ItemStack(Material.EMERALD, 7), phase, "MAIN")) {
+                        api.saveInventory(inv).thenAccept(result ->
+                            getLogger().info(result.isSaved() ? "EC_MAIN_WRITE" : "SAVE_FAILED")
+                        ).exceptionally(this::failure);
+                    }
+                })).exceptionally(this::failure);
+        }
+        if (!phase.equals("MAIN")) {
+            api.enderSpectatorInventory(id, "ECFixture715").thenAccept(response ->
+                getServer().getScheduler().runTask(this, () -> {
+                    var inv = response.getInventory();
+                    if (checkSlot(inv, new ItemStack(Material.DIAMOND, 3), phase, "ENDER")) {
+                        api.saveEnderChest(inv).thenAccept(result ->
+                            getLogger().info(result.isSaved() ? "EC_ENDER_WRITE" : "SAVE_FAILED")
+                        ).exceptionally(this::failure);
+                    }
+                })).exceptionally(this::failure);
+        }
+    }
+
+    private boolean checkSlot(org.bukkit.inventory.Inventory inv, ItemStack expected,
+                              String phase, String target) {
+        var actual = inv.getItem(4);
+        if (phase.equals(target)) {
+            if (actual != null && !actual.getType().isAir())
+                throw new IllegalStateException("Expected empty slot in " + target);
+            inv.setItem(4, expected);
+            return true;
+        }
+        if (!expected.equals(actual))
+            throw new IllegalStateException("Unexpected item in " + target);
+        getLogger().info("EC_" + target + "_READ");
+        return false;
     }
 
     private Void failure(Throwable error) {

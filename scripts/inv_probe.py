@@ -18,16 +18,18 @@ def check(server, report, log, names, cross):
         jar.write(server / "InvProbe.class", "InvProbe.class")
         jar.writestr("plugin.yml", "name: InvProbe\nmain: InvProbe\nversion: '1'\n"
                      "api-version: '1.21'\ndepend: [InvSeePlusPlus]\n")
-    for phase in ("WRITE", "READ"):
+    for phase in ("MAIN", "ENDER", "READ"):
         (server / "phase.txt").write_text(phase)
         original(server, report, log, names + ["InvProbe"], cross)
         lines = log.read_text(errors="replace").splitlines()
         for line in lines:
             if "[InvProbe]" in line and not q.f.SENSITIVE.search(line):
                 q.f.note(report, line[:180])
-        if not any("[InvProbe] EC_INV_" + phase in line for line in lines):
-            raise RuntimeError("Offline inventory verification missing")
-        q.emit(offline_inventory=phase, emeralds=7)
+        markers = ("MAIN_READ", "ENDER_READ") if phase == "READ" else (phase + "_WRITE",)
+        for marker in markers:
+            if not any(line.endswith("[InvProbe] EC_" + marker) for line in lines):
+                raise RuntimeError("Missing offline verification " + marker)
+        q.emit(offline_inventory=phase, verified=markers, slot=4)
 
 
 q.f.run = check
