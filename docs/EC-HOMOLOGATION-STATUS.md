@@ -169,3 +169,12 @@ A branch não fornece uma relação autoritativa dos 108 originais. Restam pelo 
 
 ### BreweryX 3.7.1 e BreweryXRecipes 1.1.0
 [52793426752 / 163412285285](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52793426752/job/163412285285), commit 1eba9ae, Paper 26.4.1 #93. N1 sem patch para a dupla, SHA-256 iguais aos do EC-BASELINE.tsv. Dependência BreweryX resolvida, status Java e encerramento limpo. O bloqueio de obtenção do Vault no job 163149559886 permanece independente. Próximo N2 deve validar leitura de receita sintética, persistência após reinício e resultado de preparo. Economia e interação de jogadores seguem pendentes.
+
+### BreweryX e BreweryXRecipes — N2 sintético sem patch
+
+Paper 26.4.1 #93. BreweryX 3.7.1 SHA-256 c77e9cbb9cc57f06a8c2f46fefab9d907c00450c75db6dae3b6732a1e833371a e BreweryXRecipes 1.1.0 SHA-256 b880fde456bd7665778c54908e8397facf3768f3f80e49ecdd80dd52d9ea38d4, dependente de BreweryX. Mesmos hashes do controle N1.
+
+- [52795705122 / 163420138847](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52795705122/job/163420138847) carregou ECProbeApple no recipes.yml descartável. A API criou o item com qualidade 8. O verificador serializou o item e, após reinício, recuperou nome e qualidade pelo BreweryX. O armazenamento dos bytes foi feito pelo verificador.
+- [52796142081 / 163421630850](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52796142081/job/163421630850) confirmou também consulta via breweryrecipe e brewrp, busca sem distinção de maiúsculas, três maçãs, quatro minutos e retorno de receita inexistente via brewrecipe. Três partidas e paradas limpas em cada job.
+
+Ainda faltam preparo em caldeirão, permissões de jogador e economia. Não inferir duração real pelo texto de ajuda. Próximo ciclo independente: conferir evidências de VeinMiner e VeinMinerEnchantment e testar o par com os hashes do índice se ainda faltar validação. Manter Vault na fila.
