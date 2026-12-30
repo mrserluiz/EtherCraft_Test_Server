@@ -1,0 +1,34 @@
+name: FAWE target compile only
+on:
+  push:
+    branches: [compat-lab-20261228]
+    paths: ['scripts/fawe_target.py', '.github/workflows/fawe-target.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ethercraft-sequential-lab
+  cancel-in-progress: false
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: actions/checkout@v4
+        with:
+          repository: IntellectualSites/FastAsyncWorldEdit
+          ref: 6ecb089e5dcf3aab532c5a7411afd4df26b8b8ef
+          path: upstream-fawe
+          submodules: recursive
+          persist-credentials: false
+      - working-directory: upstream-fawe
+        run: |
+          test "$(git rev-parse HEAD)" = 6ecb089e5dcf3aab532c5a7411afd4df26b8b8ef
+          python3 ../scripts/fawe_target.py
+          bash gradlew --no-daemon :worldedit-bukkit:adapters:adapter-26.4.1:compileJava

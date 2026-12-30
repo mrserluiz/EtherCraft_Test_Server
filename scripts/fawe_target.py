@@ -1,0 +1,109 @@
+# TestLab only. Run inside pinned FAWE source checkout.
+from pathlib import Path
+import shutil
+root=Path("worldedit-bukkit/adapters")
+src=root/"adapter-26.3"
+dst=root/"adapter-26.4.1"
+shutil.copytree(src,dst,ignore=shutil.ignore_patterns("build",".gradle"))
+for p in list(dst.rglob("*.java")):
+    t=p.read_text().replace("v26_3","v26_4_1")
+    q=Path(str(p).replace("/v26_3/","/v26_4_1/"))
+    q.parent.mkdir(parents=True,exist_ok=True)
+    q.write_text(t)
+    if q!=p: p.unlink()
+# EC-P015: target compiler confirms Structure.generate no longer accepts reference count.
+for name,old,new in [
+    ("PaperweightAdapter.java","chunkPos, 0,","chunkPos,"),
+    ("PaperweightFaweAdapter.java","chunkPos,\n                        0,","chunkPos,")
+]:
+    p=next(dst.rglob(name))
+    t=p.read_text()
+    start=t.index("structure.generate(")
+    end=t.index(");",start)
+    call=t[start:end]
+    assert call.count(old)==1, name
+    p.write_text(t[:start]+call.replace(old,new)+t[end:])
+# EC-P017: ProblemReporter.Error is the target functional error subtype.
+for name,count in [("LinValueInput.java",6),("LinValueOutput.java",3)]:
+    p=next(dst.rglob(name))
+    t=p.read_text()
+    assert t.count(".report(() ->")==count, name
+    p.write_text(t.replace(".report(() ->",".reportError(() ->"))
+# EC-P018: Paper target exposes ChunkAccess.getBiome(int,int,int).
+p=next(dst.rglob("PaperweightAdapter.java"))
+t=p.read_text()
+assert t.count("chunk.getNoiseBiome(")==2
+p.write_text(t.replace("chunk.getNoiseBiome(","chunk.getBiome("))
+# EC-P019: verified target biome API names; preserve delegation.
+for name, pairs in [
+    ("PaperweightChunkAccessProxy.java",[("getNoiseBiome(","getBiome("),("fillBiomesFromNoise(","fillBiomes(")]),
+    ("FaweBlockStateListPopulator.java",[("getUncachedNoiseBiome(","getUncachedBiome(")]),
+    ("PaperweightRegen.java",[("getUncachedNoiseBiome(","getUncachedBiome(")])
+]:
+    p=next(dst.rglob(name))
+    t=p.read_text()
+    for old,new in pairs:
+        assert old in t, (name,old)
+        t=t.replace(old,new)
+    p.write_text(t)
+# EC-P020: target collector and section biome APIs.
+for name,old,new in [
+    ("PaperweightLoggingProblemReporter.java","!delegate.isEmpty()","delegate.hasAnyProblems()"),
+    ("PaperweightGetBlocks.java","section.getNoiseBiome(","section.getBiome(")
+]:
+    p=next(dst.rglob(name))
+    t=p.read_text()
+    assert t.count(old)==1, (name,old)
+    p.write_text(t.replace(old,new))
+p=dst/"build.gradle.kts"
+p.write_text(p.read_text().replace("26.3.build.+","26.4.1.build.93-beta"))
+p=Path("settings.gradle.kts")
+t=p.read_text()
+assert '"26.2", "26.3"' in t
+p.write_text(t.replace('"26.2", "26.3"','"26.2", "26.3", "26.4.1"'))
+
+# EC-P021. ServerLevel on build 93 receives world generation settings
+# directly. Both call sites already supply them, including the regen seed.
+import re
+
+
+def replace_one(name, pattern, replacement):
+    path = next(dst.rglob(name))
+    result, hits = re.subn(pattern, replacement, path.read_text())
+    if hits != 1:
+        raise ValueError((name, pattern, hits))
+    path.write_text(result)
+
+
+replace_one("PaperweightAdapter.java", r" +originalWorld\.isDebug\(\),\n +originalWorld\.getSeed\(\),\n", "")
+replace_one("PaperweightRegen.java", r" +originalServerWorld\.isDebug\(\),\n +seed,\n", "")
+replace_one("PaperweightLevelProxy.java", r"null, true, 0L, null, true,", "null, null, true,")
+
+# Legacy SpigotConfig is absent on Paper 93. Keep the upstream optional
+# configuration behavior when that class is present, using public fields.
+replace_one("PaperweightAdapter.java", r"import org.spigotmc.SpigotConfig;\n", "")
+replace_one("PaperweightAdapter.java", r'Class.forName\("org.spigotmc.SpigotConfig"\);\s+SpigotConfig.config.set',
+            'var legacy = Class.forName("org.spigotmc.SpigotConfig");\n'
+            '            ((org.bukkit.configuration.Configuration) legacy.getField("config").get(null)).set')
+replace_one("PaperweightAdapter.java", r"(?<=ClassNotFoundException ignored\) \{\n            )// It's fine if we couldn't set it\s+\}",
+            '// Optional on Paper.\n        } catch (ReflectiveOperationException failure) {\n'
+            '            throw new IllegalStateException(failure);\n        }')
+
+# Structure generation can return null. Reject empty piece sets before bounds access.
+for name in ("PaperweightAdapter.java", "PaperweightFaweAdapter.java"):
+    replace_one(name, r"!structureStart\.isValid\(\)", "structureStart == null || structureStart.getPieces().isEmpty()")
+
+# Removed target methods have no delegation endpoint. Keep getBiome and
+# getUncachedBiome delegation from EC-P019.
+replace_one("PaperweightChunkAccessProxy.java", r"import net.minecraft.world.level.levelgen.BelowZeroRetrogen;\n", "")
+for name, method in [("PaperweightChunkAccessProxy.java", "getBelowZeroRetrogen"),
+                     ("FaweBlockStateListPopulator.java", "getBiomeManager")]:
+    replace_one(name, r"    @Override\n(?:    @\w+\n)?    public [^\n]* " + method +
+                r"\(\) \{\s+return (?:parent|world)\." + method + r"\(\);\s+\}", "")
+
+# Level is a state property. Schedule the tick with the unified target fluid.
+replace_one("PaperweightPostProcessor.java", r"import com.fastasyncworldedit.core.registry.state.PropertyKey;\n", "")
+for fluid in ("LAVA", "WATER"):
+    replace_one("PaperweightPostProcessor.java",
+                r"\(int\) replacedState.getState\(PropertyKey.LEVEL\) == 0 \? Fluids." + fluid + " : Fluids.FLOWING_" + fluid,
+                "Fluids." + fluid)
