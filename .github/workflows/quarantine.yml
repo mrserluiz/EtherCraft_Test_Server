@@ -1,0 +1,38 @@
+name: TestLab sequential quarantine
+on:
+  push:
+    branches: [compat-lab-20261228]
+    paths: ['.github/workflows/quarantine.yml']
+  workflow_dispatch:
+    inputs:
+      focus:
+        description: 'Comma-separated catalog labels for targeted repair. Empty runs baseline.'
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: ethercraft-sequential-lab
+  cancel-in-progress: false
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - run: python3 -m pip install --target /tmp/ec-yaml PyYAML==6.0.3
+      - run: python3 scripts/quarantine.py
+        env:
+          PYTHONPATH: /tmp/ec-yaml
+          FOCUS: ${{ inputs.focus }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: triage
+          path: test-output/triage.txt
+          retention-days: 7

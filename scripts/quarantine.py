@@ -1,0 +1,156 @@
+"""Sequential, synthetic Paper triage. A reduced set can never certify the stack."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import tempfile
+import zipfile
+import yaml
+from quarantine_sources import m
+
+f = m.f
+f.COMPAT_WARNING = re.compile(m.VIA_WARN.pattern + "|" + m.BRIG.pattern, re.I)
+OUT = Path("test-output")
+REPORT = OUT / "triage.txt"
+BRIDGE = {"Geyser-Spigot": ("geyser", "2.13.0-SNAPSHOT", 1358),
+          "floodgate": ("floodgate", "2.2.5-SNAPSHOT", 143)}
+CATALOG = set(m.PROFILES["expanded-all-original-deps"][0]) | BRIDGE.keys()
+
+
+def emit(**record):
+    f.note(REPORT, json.dumps(record, sort_keys=True))
+
+
+def dependencies(jar):
+    with zipfile.ZipFile(jar) as z:
+        key = "paper-plugin.yml" if "paper-plugin.yml" in z.namelist() else "plugin.yml"
+        data = yaml.safe_load(z.read(key))
+    required = set(data.get("depend") or [])
+    if key == "paper-plugin.yml":
+        for section in (data.get("dependencies") or {}).values():
+            required.update(n for n, v in section.items() if (v or {}).get("required", True))
+    return required, set(data.get("provides") or [])
+
+
+def closure(seeds, edges):
+    result = set(seeds)
+    while True:
+        more = set().union(*(edges.get(k, set()) for k in result)) - result
+        if not more:
+            return result
+        result.update(more)
+
+
+def suspect(log, active):
+    # Only use the fatal section. An unrelated enable error is not attribution.
+    fatal = re.split(r"Encountered an unexpected exception|Exception in server tick loop|"
+                     r"Failed to start the minecraft server", log, flags=re.I)
+    if len(fatal) == 1 or re.search(r"OutOfMemoryError|No space left|Address already in use", log):
+        return None
+    trace = fatal[-1].split("Stopping server")[0][:12000]
+    hits = {k for k in active if re.search(r"(?<![\w.-])" + re.escape(k) + r"\.jar\b", trace, re.I)}
+    if "FAWE" in active and "com.sk89q.worldedit.extension.platform.NoCapablePlatformException" in trace:
+        hits.add("FAWE")  # also reproduced alone in job 163176726045
+    return next(iter(hits)) if len(hits) == 1 else None
+
+
+def main():
+    os.umask(0o077)
+    OUT.mkdir(exist_ok=True)
+    REPORT.write_text("")
+    m.REPORT = REPORT
+    focus = set(filter(None, os.environ.get("FOCUS", "").split(",")))
+    if focus - CATALOG:
+        raise ValueError("Unknown focus label")
+    emit(target=108, catalog=len(CATALOG), focus=sorted(focus), paper="26.4.1 #93")
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        jars = root / "inputs"
+        jars.mkdir()
+        f.paper(root, m.MC, m.BUILD, REPORT)
+        names, providers, required = {}, {}, {}
+        for k in sorted(CATALOG):
+            jar = jars / (k + ".jar")
+            try:
+                if k in BRIDGE:
+                    f.geyser_plugin(jars, *BRIDGE[k], k, REPORT)
+                else:
+                    f.PUBLIC[k] = m.select(k)
+                    f.modrinth(jars, k, m.MC, REPORT)
+                name = m.stack.descriptor_name(jar)
+                deps, aliases = dependencies(jar)
+                if name.lower() in {v.lower() for v in names.values()}:
+                    raise ValueError("Duplicate descriptor")
+                with jar.open("rb") as stream:
+                    digest = hashlib.file_digest(stream, "sha256").hexdigest()
+                emit(plugin=k, descriptor=name, sha256=digest, requires=sorted(deps))
+                names[k], required[k] = name, deps
+                for alias in aliases | {name}:
+                    providers.setdefault(alias.lower(), set()).add(k)
+            except Exception as exc:
+                emit(unavailable=k, error=type(exc).__name__,
+                     detail="redacted" if f.SENSITIVE.search(str(exc)) else str(exc)[:180])
+        if "Geyser-Spigot" in names:
+            required["Geyser-Spigot"].add("floodgate")
+        edges = {k: set().union(*(providers.get(d.lower(), set()) for d in deps))
+                 for k, deps in required.items()}
+        missing = {k: sorted(d for d in deps if d.lower() not in providers)
+                   for k, deps in required.items()}
+        emit(loaded_inputs=len(names), missing_dependencies={k:v for k,v in missing.items() if v},
+             unavailable=sorted(CATALOG - names.keys()))
+        if not names or focus - names.keys():
+            return 2
+
+        def boot(active, phase):
+            emit(phase=phase, count=len(active), active=sorted(active))
+            with tempfile.TemporaryDirectory(dir=root) as work:
+                server = Path(work)
+                shutil.copy(root / "paper.jar", server)
+                plugs = server / "plugins"
+                plugs.mkdir()
+                for k in active:
+                    shutil.copy(jars / (k + ".jar"), plugs)
+                cross = BRIDGE.keys() <= active
+                labels = [names[k] for k in sorted(active) if not cross or k not in BRIDGE]
+                f.prepare(server, labels, "Geyser-Spigot" in active)
+                path = server / "console.log"
+                try:
+                    f.run(server, REPORT, path, labels, cross)
+                    emit(phase=phase, checks="passed", approval=False)
+                    return True, None
+                except (RuntimeError, OSError, EOFError, TimeoutError) as exc:
+                    log = path.read_text(errors="replace") if path.exists() else ""
+                    for line in log.splitlines():
+                        if (f.ERROR.search(line) or f.COMPAT_WARNING.search(line) or
+                                re.search(r"Caused by:|Exception:|Unknown dependency|Disabling |\.jar[/~]", line)):
+                            if not f.SENSITIVE.search(line) and "://" not in line:
+                                f.note(REPORT, "DIAG " + line[:350])
+                    failed = suspect(log, active)
+                    emit(phase=phase, checks="failed", ready=bool(f.READY.search(log)),
+                         stopped="Stopping server" in log, error=type(exc).__name__, suspect=failed)
+                    return False, failed
+
+        if focus:
+            return 0 if boot(closure(focus, edges), "repair")[0] else 1
+        active = set(names)
+        isolated = []
+        while active:
+            passed, bad = boot(active, "baseline")
+            if not bad:
+                break
+            isolated.append(bad)
+            active.remove(bad)
+            # Preserve the distinction between an implicated plugin and its consumers.
+            consumers = {k for k in active if bad in closure({k}, edges)}
+            active -= consumers
+            emit(quarantine=bad, dependent_hold=sorted(consumers), remaining=len(active))
+        for bad in isolated:
+            boot(closure({bad}, edges), "reproduce-" + bad)
+        emit(suspects=isolated, remaining=sorted(active), incomplete=len(names) != 108)
+        return 0 if active and passed and not isolated and len(names) == 108 else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
