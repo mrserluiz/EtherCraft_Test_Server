@@ -240,3 +240,11 @@ GitHub Releases e Modrinth continuam em FAWE 2.16.3 lmHhJ4ZF. Reutilizar a queda
 Cubo 8×8×8 em x e z de 12 a 19. INITIAL_512, GOLD_512 e AIR_512 confirmados. Bukkit conferiu o material nas 1536 leituras. EtherNMS validou CraftWorld.getHandle, BlockPos.asLong e of, ServerLevel.getBlockState e BlockState.isAir. A leitura NMS distingue ar de sólido neste cenário. O FAWE mantém o próprio adaptador. Não inferir integração dos demais consumidores ou desempenho em grandes volumes.
 
 Próximo ciclo focado em biomas com restauração e controle de vizinhança. Fluidos e regeneração permanecem pendentes. Não repetir undo isolado com estes hashes sem alteração.
+
+## FAWE EC-P022 — terreno bloqueado em N2
+
+Paper 26.4.1 #93, FAWE experimental SHA-256 ab63eb3bd78b593833e71fd178b8146e07957d0ec97ca89b4cd9b579e74c15a4. GitHub Releases ainda em 2.16.3. Preservar a evidência de undo de 512 blocos em separado.
+
+- [52816189462 / 163535803643](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52816189462/job/163535803643) após falha de resolução PaperMC no job 163490084331. Bioma, fluxo e regeneração limitada falharam sem queda.
+- [52830714614 / 163539450521](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52830714614/job/163539450521) confirmou fontes FAWE nível 0 com ar adjacente. Controles Bukkit no mesmo chunk fluíram com água nível 1 e lava nível 2. Na revisão 6ecb089 NEIGHBORS é OFF por padrão. Não atribuir ao patch sem comparar efeitos explícitos. BIOME=false, RESTORE=true não prova reversão. EditSession.regenerate retornou true mas após 100 ticks o alvo continuou ouro, vizinho de ferro intacto.
+- [52831810128](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52831810128) d8fcd4a, jobs 163543162887 e 163543825487. HTTP 429 ao resolver Kotlin 2.4.21 antes de executar o Paper. Após normalização consultar jobs ativos e retomar apenas o job falho para observar chaves de biomas, efeitos de vizinhança explícitos e World.regenerate. Não repetir o controle padrão nem aprovar terreno com base no booleano. Se persistir limitação, avançar a fila independente de Gradle.
