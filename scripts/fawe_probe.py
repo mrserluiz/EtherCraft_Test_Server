@@ -96,7 +96,7 @@ def main():
         q.f.run = terrain
         os.environ["FOCUS"] = "FAWE"
         return q.main()
-    if os.environ.get("FAWE_PROFILE") == "undo":
+    if os.environ.get("FAWE_PROFILE") in ("undo", "cells"):
         def undo(server, report, path, labels, cross):
             verify(server, report, path, labels, cross)
             libs = [jars[0], *(server / "libraries").rglob("*.jar")]
@@ -116,6 +116,20 @@ def main():
             q.emit(undo=markers)
             if markers != ["INITIAL_512", "GOLD_512", "AIR_512"]:
                 raise RuntimeError("Native undo not confirmed")
+            if os.environ.get("FAWE_PROFILE") == "cells":
+                (server / "plugins/UndoProbe.jar").rename(server / "UndoProbe.jar")
+                subprocess.run(["javac", "-proc:none", "-cp", os.pathsep.join(map(str, libs)),
+                                "-d", str(server), "scripts/BiomeProbe.java"], check=True)
+                with zipfile.ZipFile(server / "plugins/BiomeProbe.jar", "w") as jar:
+                    jar.write(server / "BiomeProbe.class", "BiomeProbe.class")
+                    jar.writestr("plugin.yml", "name: BiomeProbe\nmain: BiomeProbe\nversion: '1'\n"
+                                 "api-version: '1.21'\ndepend: [FastAsyncWorldEdit]\n")
+                for phase in ("WRITE", "RESTORE", "FINAL"):
+                    (server / "biome-phase").write_text(phase)
+                    verify(server, report, path, labels + ["BiomeProbe"], cross)
+                    if "[BiomeProbe] EC_CELL_" + phase not in path.read_text(errors="replace"):
+                        raise RuntimeError("Biome phase failed " + phase)
+                    q.emit(biome_phase=phase, section_size=4096, cell_size=64)
         q.f.run = undo
         os.environ["FOCUS"] = "FAWE"
         return q.main()
