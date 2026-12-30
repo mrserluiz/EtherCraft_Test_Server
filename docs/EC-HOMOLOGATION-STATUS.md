@@ -304,3 +304,11 @@ Próximo ciclo testar undo da própria regeneração com histórico e seleção 
 ## EC-P024 — histórico e limites em quatro chunks
 
 [52851922944 / 163611439262](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52851922944/job/163611439262) 7254793. Paper 26.4.1 #93, FAWE dd881ca8d0fe74093571905003d1a886d270220b4ec3d687e4a9db068f06a570. N2 experimental isolado. EditSession.regenerate solicitou 16 blocos na base do mundo. allowedRegions limitou a operação aos quatro centrais em quatro chunks. Bedrock confirmada e undo nativo restaurou ouro. Doze posições restritas e vinte externas mantiveram ferro nas duas leituras. Controle de API sem jogador, sem inferir permissões de WorldGuard. Também passaram undo de 512 blocos com EtherNMS e WRITE, RESTORE e FINAL de biomas com 4096 posições em altura negativa. Cinco partidas e paradas limpas.
+
+## EC-P024 — revalidação de dependentes
+
+[52853095324 / 163615437440](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52853095324/job/163615437440) 5d3310d. Paper 26.4.1 #93. Mesmo FAWE dd881ca8d0fe74093571905003d1a886d270220b4ec3d687e4a9db068f06a570 nos grupos de 2, 5 e 7, seis partidas e paradas limpas em sequência. Outros seis hashes iguais aos do job 163590622070. Nenhuma dependência ausente.
+
+N2 experimental na dupla WorldGuard 7.0.22 e FAWE para persistência da região, flag BUILD DENY, limites, remoção e restauração do bloco. N2 experimental no lote de sete para o cuboide de quatro blocos via Skript 2.17.2 e Skript-WorldEdit 1.1.6, persistência após reinício e restauração por console. BetterStructures 2.7.19, FastAsyncVoxelSniper 3.3.0 e WorldEditSelectionViewer 1.5 têm apenas inicialização conjunta N1 neste teste. Pendentes fiscalização de acesso com jogadores, estruturas, pincéis e seleção visual.
+
+Não repetir cells, regions ou skript para este conjunto sem alteração. Próximo ciclo deve comparar builds oficiais e evidências de Skript e addons restantes, especialmente Particle, antes de reintegrar. Manter na fila FAWE em seção nova, parâmetros explícitos de regeneração e integração Java/Bedrock.
