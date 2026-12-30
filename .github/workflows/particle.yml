@@ -11,7 +11,7 @@ concurrency:
 jobs:
   source-probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v5
         with:
@@ -27,6 +27,18 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
+      - uses: actions/checkout@v5
+        with:
+          repository: IntellectualSites/FastAsyncWorldEdit
+          ref: 6ecb089e5dcf3aab532c5a7411afd4df26b8b8ef
+          path: upstream-fawe
+          submodules: recursive
+          persist-credentials: false
+      - working-directory: upstream-fawe
+        run: |
+          test "$(git rev-parse HEAD)" = 6ecb089e5dcf3aab532c5a7411afd4df26b8b8ef
+          python3 ../scripts/fawe_target.py
+          bash gradlew --no-daemon :worldedit-bukkit:shadowJar
       - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: "9.8.2"
@@ -65,11 +77,13 @@ jobs:
           ref: e8b55043ec32c3d880cc18963f3a4009bf30879a
           path: upstream-yaml
           persist-credentials: false
-      - name: Validate upstream YAML and Particle together
+      - name: Reintegrate Skript addons with EC-P024 in two sequential batches
         env:
           PYTHONPATH: /tmp/ec-yaml
         run: |
           python3 -B scripts/test_quarantine.py
           test "$(git -C upstream-yaml rev-parse HEAD)" = e8b55043ec32c3d880cc18963f3a4009bf30879a
           mvn -B -q -f upstream-yaml/pom.xml package
-          YAML_TEST=upstream python3 -B scripts/particle_probe.py
+          YAML_TEST=upstream EC_EDIT=core python3 -B scripts/particle_probe.py
+          mv test-output/triage.txt test-output/skript-core.txt
+          YAML_TEST=upstream EC_EDIT=full python3 -B scripts/particle_probe.py
