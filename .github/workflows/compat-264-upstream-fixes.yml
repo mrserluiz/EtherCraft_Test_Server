@@ -16,7 +16,7 @@ jobs:
       max-parallel: 5
       matrix:
         mc: ['26.4.1']
-        profile: ["fawe-stock-control","fawe-source-control","fawe-source-integrated"]
+        profile: ["fawe-source-port"]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -139,6 +139,30 @@ jobs:
         working-directory: upstream-fawe
         run: |
           test "$(git rev-parse HEAD)" = 6ecb089e5dcf3aab532c5a7411afd4df26b8b8ef
+          if [ "${{ matrix.profile }}" = "fawe-source-port" ]; then
+            python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+          root=Path("worldedit-bukkit/adapters")
+          src=root/"adapter-26.3"
+          dst=root/"adapter-26.4.1"
+          shutil.copytree(src,dst,ignore=shutil.ignore_patterns("build",".gradle"))
+          for p in list(dst.rglob("*.java")):
+              t=p.read_text().replace("v26_3","v26_4_1")
+              q=Path(str(p).replace("/v26_3/","/v26_4_1/"))
+              q.parent.mkdir(parents=True,exist_ok=True)
+              q.write_text(t)
+              if q!=p: p.unlink()
+          p=dst/"build.gradle.kts"
+          p.write_text(p.read_text().replace("26.3.build.+","26.4.1.build.93-beta"))
+          p=Path("settings.gradle.kts")
+          t=p.read_text()
+          assert '"26.2", "26.3"' in t
+          p.write_text(t.replace('"26.2", "26.3"','"26.2", "26.3", "26.4.1"'))
+          PY
+            # Compile the new adapter against target NMS before changing runtime version guards.
+            bash gradlew --no-daemon --stacktrace :worldedit-bukkit:adapters:adapter-26.4.1:compileJava
+          fi
           bash gradlew --no-daemon --stacktrace :worldedit-bukkit:shadowJar
       - name: Execute synthetic comparison
         env:
@@ -169,7 +193,7 @@ jobs:
           m.PROFILES["rollback-version-probe"]=m.PROFILES["rollback"]
           m.PROFILES["rollback-geyser-stock"]=(["InventoryRollbackPlus"],True)
           m.PROFILES["rollback-geyser-patched"]=(["InventoryRollbackPlus"],True)
-          m.PROFILES.update({"fawe-stock-control":(["FAWE"],False),"fawe-source-control":(["FAWE"],False),"fawe-source-integrated":(["FAWE","WorldGuard","GriefPrevention","FastAsyncVoxelSniper","LuckPerms"],False)})
+          m.PROFILES.update({"fawe-source-port":(["FAWE"],False),"fawe-stock-control":(["FAWE"],False),"fawe-source-control":(["FAWE"],False),"fawe-source-integrated":(["FAWE","WorldGuard","GriefPrevention","FastAsyncVoxelSniper","LuckPerms"],False)})
           profile=os.environ["PROFILE"]
           if profile=="geyser-debug-control":
               original_prepare=m.f.prepare
