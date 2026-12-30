@@ -59,6 +59,9 @@ def commands(n):
     at = "minecraft:execute in minecraft:overworld positioned 0 310 0 "
     if n == 1:
         yield at + "if block ~ ~ ~ air if block ~ ~1 ~ air run function rituals:totem/place_at_target"
+    time.sleep(1)
+    for condition in ("block ~ ~ ~ barrier", "block ~ ~1 ~ barrier", "entity @e[type=interaction,distance=..2]", "entity @e[tag=rituals.totem,distance=..2]", "entity @e[tag=rituals.totem,scores={rituals.tier=1},distance=..2]", "entity @e[tag=rituals.totem,scores={rituals.id=1..},distance=..2]"):
+        yield at + "if " + condition + " run say EC_CHECK " + condition
     yield at + "as @e[type=interaction,tag=rituals.totem,distance=..1,limit=1] at @s run function rituals:totem/warn_ritual_locked {interacting_uuid:[I;0,0,0,1]}"
     yield at + "run function ec_lab:check"
 
@@ -70,9 +73,9 @@ def check(server, report, path, labels, cross):
         finally:
             log = path.read_text(errors="replace")
             for line in log.splitlines():
-                if ("rituals" in line.lower() or "advancements" in line or "data pack" in line.lower()) and not q.f.SENSITIVE.search(line) and "://" not in line:
+                if ("EC_CHECK" in line or "System chat:" in line or "ec_lab" in line or "rituals" in line.lower() or "advancements" in line or "data pack" in line.lower()) and not q.f.SENSITIVE.search(line) and "://" not in line:
                     q.f.note(report, line[:300])
-        if not any(line.endswith("EC_RITUALS_VALID") for line in log.splitlines()):
+        if not any("EC_RITUALS_VALID" in line and "INFO]:" in line for line in log.splitlines()):
             raise RuntimeError("Totem state not confirmed")
         if "Failed to load function" in log:
             raise RuntimeError("Function loading failed")
