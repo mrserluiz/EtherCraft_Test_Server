@@ -146,7 +146,26 @@ def main():
                 f.prepare(server, labels, "Geyser-Spigot" in active)
                 path = server / "console.log"
                 try:
-                    f.run(server, REPORT, path, labels, cross)
+                    if focus == active == {"VeinMiner", "VeinMinerEnchantment"}:
+                        f.run(server, REPORT, path, labels, cross,
+                              console_checks=("minecraft:forceload add 0 0",))
+                        key = "veinminer_enchantment:veinminer"
+                        write = ("minecraft:setblock 0 200 0 chest",
+                                 'minecraft:item replace block 0 200 0 container.0 with diamond_pickaxe[enchantments={"' + key + '":1}]')
+                        for cycle in ("write", "read"):
+                            commands = write if cycle == "write" else ()
+                            f.run(server, REPORT, path, labels, cross,
+                                  console_checks=commands + ("minecraft:data get block 0 200 0 Items",))
+                            lines = path.read_text(errors="replace").splitlines()
+                            ok = any("block data" in line and key in line and "diamond_pickaxe" in line for line in lines)
+                            emit(vein_cycle=cycle, enchanted_pickaxe=ok)
+                            if not ok:
+                                for line in lines:
+                                    if any(x in line.lower() for x in ("unknown", "enchantments=", "not loaded", "block data", "invalid")) and not f.SENSITIVE.search(line):
+                                        f.note(REPORT, line[:240])
+                                raise RuntimeError("Missing enchanted pickaxe in chest")
+                    else:
+                        f.run(server, REPORT, path, labels, cross)
                     if focus and active == {"floodgate", "CraftEngine", "BetterModel"}:
                         # Compare only synthetic outputs locally, never log key material.
                         key = plugs / "floodgate/key.pem"

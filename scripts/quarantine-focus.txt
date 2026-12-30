@@ -1,1 +1,1 @@
-VeinMiner,VeinMinerEnchantment
+VeinMiner,VeinMinerEnchantment # chest persistence
