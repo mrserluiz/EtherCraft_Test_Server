@@ -178,3 +178,9 @@ Paper 26.4.1 #93. BreweryX 3.7.1 SHA-256 c77e9cbb9cc57f06a8c2f46fefab9d907c00450
 - [52796142081 / 163421630850](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52796142081/job/163421630850) confirmou também consulta via breweryrecipe e brewrp, busca sem distinção de maiúsculas, três maçãs, quatro minutos e retorno de receita inexistente via brewrecipe. Três partidas e paradas limpas em cada job.
 
 Ainda faltam preparo em caldeirão, permissões de jogador e economia. Não inferir duração real pelo texto de ajuda. Próximo ciclo independente: conferir evidências de VeinMiner e VeinMinerEnchantment e testar o par com os hashes do índice se ainda faltar validação. Manter Vault na fila.
+
+## VeinMiner e VeinMinerEnchantment 2.14.1 — Paper 26.4.1 #93
+
+- N1 isolado sem patch, [52798290932 / 163428923491](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52798290932/job/163428923491). Modrinth SFHXVWPw e 8PcSaPJW, SHA-256 idênticos às respectivas linhas de EC-BASELINE.tsv. O segundo requer Veinminer. Consulta pelo log do job após HTTP 403 no download do ZIP.
+- N2 parcial do complemento, [52798675595 / 163430212907](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52798675595/job/163430212907). Três partidas sequenciais. Paper aceitou veinminer_enchantment:veinminer na picareta de diamante e a chave apareceu nos dados do baú na escrita e após reinício sem reescrita. Persistência pelo mundo do Paper. Avisos de depreciação de Actions e setup-java pendentes de manutenção.
+- Aguardando evidência de mineração em cadeia, permissões, drops e durabilidade com e sem encantamento em Java e Bedrock. Não repetir o teste do baú para os mesmos hashes. Próximo ciclo independente deve revisar a cobertura de Chunky e testar progresso e retomada de geração se pendentes. Vault continua na fila.
