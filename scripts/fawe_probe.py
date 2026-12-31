@@ -68,6 +68,27 @@ def main():
 
     q.m.select = lambda label: ("local", "EC-P024") if label == "FAWE" else select_official(label)
     q.f.modrinth = download
+    if os.environ.get("FAWE_PROFILE") == "structures":
+        import hashlib
+        q.m.CANDIDATES["BetterStructures"] = ("betterstructures", "2.8.0", "Odb8cNql")
+
+        def structures(server, report, path, labels, cross):
+            config = server / "plugins/BetterStructures/config.yml"
+            hashes = []
+            for commands in (("betterstructures reload",), ()):
+                verify(server, report, path, labels, cross, commands)
+                for line in path.read_text(errors="replace").splitlines():
+                    if ("reload" in line.lower() or "WARN]" in line) and not q.f.SENSITIVE.search(line) and "://" not in line:
+                        q.f.note(report, line[:210])
+                if not config.is_file() or not config.stat().st_size:
+                    raise RuntimeError("Missing configuration")
+                hashes.append(hashlib.sha256(config.read_bytes()).hexdigest())
+                q.emit(config_sha256=hashes[-1])
+            if hashes[0] != hashes[1]:
+                raise RuntimeError("Configuration changed on restart")
+        q.f.run = structures
+        os.environ["FOCUS"] = "FAWE,BetterStructures"
+        return q.main()
     if os.environ.get("FAWE_PROFILE") == "terrain":
         def terrain(server, report, path, labels, cross):
             verify(server, report, path, labels, cross)

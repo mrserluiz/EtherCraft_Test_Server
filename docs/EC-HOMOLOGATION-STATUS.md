@@ -333,3 +333,11 @@ Skript 2.17.2 experimental com bStats legado 4edb87e2d1654a669577aebc66895077e06
 - [52862527807 / 163647411249](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52862527807/job/163647411249) 9870d71. N2 experimental parcial no lote de oito. Alias ProbeInteger e parseInt seguidos de toHexString produziram ff para 255. Passaram também UUID, armazenamento, raio Particle e vetor YAML nas duas partidas. YAML e8b5504 recompilado 27ddec8899a8eb80532fd44735012d9404c4aad561c1cd5c258c8dfe8443badf. Demais hashes no log. Sem uso do editor web. Persistência fornecida pelo Skript, exclusão conferida em memória.
 
 Próximo lote deve integrar esta variante do Skript e addons com FAWE EC-P024 e Skript-WorldEdit. Não misturar os hashes de Skript do perfil fawe-target e particle. Não inferir aprovação de scripts reais ou interface externa.
+
+## Skript legado e FAWE EC-P024 — reintegração
+
+[52865325314 / 163656970054](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52865325314/job/163656970054) 304b21a. Paper 26.4.1 #93, dez entradas e depois quatorze, sem dependências ausentes. Quatro partidas e paradas limpas. Dez descritores e hashes comuns idênticos nos dois lotes. [SHA-256 do lote](EC-52865325314.sha256) por nome lógico. Skript 2.17.2 legado, YAML e8b5504 recompilado, FAWE EC-P024, Skript-WorldEdit 1.1.6 e demais versões dos jobs 163647411249 e 163615437440.
+
+N2 experimental parcial em ambos para Reflect, armazenamento local de Variables, vetor YAML, raio Particle e cuboide Skript-WorldEdit. Escrita e recuperação após reiniciar, quatro blocos restaurados e controle externo preservado. Os demais receberam verificações de inicialização. Sem certificar gameplay.
+
+No lote maior WorldGuard 7.0.22 registrou aviso nas duas partidas. WorldGuardPlugin captura NoSuchMethodError em getWorldEdit().isFolia() e retorna false. Paper não é Folia. Manter aviso e revisar compatibilidade da API. FastAsyncVoxelSniper 3.3.0 registrou default-side ausente ou inválido na primeira partida apenas. SignOverwriteBrush carrega a propriedade e usa o padrão. Validar os dois lados de uma placa com jogador. Ambos eram os últimos builds consultados no Modrinth. O erro antigo de quarentena Jukebox tem controle posterior em 52812040081.
