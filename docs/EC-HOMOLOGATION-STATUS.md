@@ -351,3 +351,24 @@ Próximo ciclo deve testar geração de estrutura sintética e descarregamento c
 ## BetterStructures 2.8.0 — persistência em quatro chunks
 
 [52869614235 / 163671461427](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52869614235/job/163671461427) 9c288b1. Mesmos SHA-256 de BetterStructures, EC-P024 e config.yml da recarga acima. Três partidas e paradas limpas. StructureProbe confirmou callback da fila, 16 blocos de ouro, 12 de vidro, quatro posições de barreira preservando ferro e diamante externo intacto. Mundo secundário salvo e descarregado após conclusão, reaberto após reinício, conferido e descarregado novamente. N2 experimental parcial. Geração natural e descarga durante operação pendente continuam sem evidência. Reintegrar apenas no lote de 14.
+
+## Reintegração experimental de BetterStructures 2.8.0
+
+[52870584131 / 163674761917](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52870584131/job/163674761917) 26ca6d6. Lote de 14, duas partidas sequenciais com status Java local e paradas limpas. Checks do lote passaram. O teste de estrutura ocorreu apenas em isolamento. WorldGuard voltou a avisar sobre detecção de Folia nas duas partidas e VoxelSniper sobre default-side duas vezes na primeira. Sem aprovação dos 108. Próximo passo é verificar a API isFolia no FAWE oficial frente ao WorldGuard e manter teste de placa com jogador na fila. Índice original preservado.
+
+SHA-256 dos 14 JARs conforme descritores do job
+
+    b184776889cdc0f8c100304000247fe5073fb23737db4af1d4925577bee82bb1  BetterStructures
+    dd881ca8d0fe74093571905003d1a886d270220b4ec3d687e4a9db068f06a570  FAWE
+    c357d873f41d6d34b454def64fadc8c0e7cbd6bb6561eda041962d5472a3f41d  FastAsyncVoxelSniper
+    f559bad1effa0eaa00f44191d13512dcce962f271186043ed7ee1c10f39f36cf  LuckPerms
+    68c0bc5a98478ffe16ad08e179bdf3825bbb4efcc4c68bfe81345e28b79ed4a2  SkBee
+    4edb87e2d1654a669577aebc66895077e06798d6bc5398c32f5462937041e91a  Skript
+    b92adef06c9737801f6e63f6e310840d6ba19e053e6966a94ca4478cc90e7aa9  Skript-LuckPerms
+    61a82d608c496601c31ddd4874d0d97cf08487d5f26fee5b52b585789da6114d  Skript-Particle
+    0b422b828e17aac9e8417b6876924c1dcc221f6a065fb0a21b00da07fc298877  Skript-Reflect
+    dda4871d4bacee4cb513ef6149101645dc54f4e34c3b10583a98747d562349e8  Skript-Variables
+    77075a7a7856db568aac8afed18151ee620b84824e5b9b7ae65bd7527dbf36bd  Skript-WorldEdit
+    38c2db9f7ba03409e7a66181141bb8462ebec0b5522c9f879f53cdddce3c28e9  Skript-YAML
+    abfa71a748cfbc25b61b60a053a931a9e3615c394395f07070431811261c9a5a  WorldEditSelectionViewer
+    63cd44720f57312dc23bdeddab8996c4a9453f977ed7fece546fedb916e42291  WorldGuard
