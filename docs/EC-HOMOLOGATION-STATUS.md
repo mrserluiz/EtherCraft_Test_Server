@@ -372,3 +372,12 @@ SHA-256 dos 14 JARs conforme descritores do job
     38c2db9f7ba03409e7a66181141bb8462ebec0b5522c9f879f53cdddce3c28e9  Skript-YAML
     abfa71a748cfbc25b61b60a053a931a9e3615c394395f07070431811261c9a5a  WorldEditSelectionViewer
     63cd44720f57312dc23bdeddab8996c4a9453f977ed7fece546fedb916e42291  WorldGuard
+
+## WorldGuard 7.0.22 e FAWE — comparação de API
+
+O aviso de 52870584131 ocorreu nas duas partidas com paradas limpas. Comparação estática do repositório oficial IntellectualSites/FastAsyncWorldEdit entre a base 6ecb089e5dcf3aab532c5a7411afd4df26b8b8ef e HEAD 21f892e8b1830119fa8072123964421629113083. Nenhuma das duas revisões declara isFolia nos arquivos abaixo. Os hashes são iguais entre revisões para cada fonte.
+
+    64ce1545d92e37cb9f07ec13f6aa3f7e88857f8b325fb4870d504c3525cc062d  worldedit-bukkit/src/main/java/com/sk89q/worldedit/bukkit/WorldEditPlugin.java
+    8ad0d23a90b8481307a107bfb5ca6bf7fd77948a5c3e07391faa590ce1d17eec  worldedit-core/src/main/java/com/sk89q/worldedit/WorldEdit.java
+
+Sem indicação de correção por simples troca de revisão nesses fontes. Manter aviso, sem patch para silenciá-lo. Próximo teste focado deve conferir proteção de região com ações permitidas e negadas, persistência e limites com jogador. Manter prioridade da ponte oficial e integração Java/Bedrock.
