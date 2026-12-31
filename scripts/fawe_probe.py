@@ -40,7 +40,7 @@ def main():
         finally:
             text = path.read_text(errors="replace")
             for line in text.splitlines():
-                if ("[TerrainProbe]" in line or "Bukkit adapter" in line or "Failed to load" in line or "at com.sk89q.worldedit.bukkit.adapter.impl.v26_4_1" in line) and not q.f.SENSITIVE.search(line):
+                if ("[StructureProbe]" in line or "[TerrainProbe]" in line or "Bukkit adapter" in line or "Failed to load" in line or "at com.sk89q.worldedit.bukkit.adapter.impl.v26_4_1" in line) and not q.f.SENSITIVE.search(line):
                     q.f.note(report, line[:300])
         if "Using com.sk89q.worldedit.bukkit.adapter.impl.fawe.v26_4_1.PaperweightFaweAdapter as the Bukkit adapter" not in text:
             raise RuntimeError("Target adapter selection unverified")
@@ -75,8 +75,30 @@ def main():
         def structures(server, report, path, labels, cross):
             config = server / "plugins/BetterStructures/config.yml"
             hashes = []
-            for commands in (("betterstructures reload",), ()):
-                verify(server, report, path, labels, cross, commands)
+            verify(server, report, path, labels, cross)
+            libs = [jars[0], server / "plugins/BetterStructures.jar", *(server / "libraries").rglob("*.jar")]
+            subprocess.run(["javac", "-proc:none", "-cp", os.pathsep.join(map(str, libs)),
+                            "-d", str(server), "scripts/StructureProbe.java"], check=True)
+            with zipfile.ZipFile(server / "plugins/StructureProbe.jar", "w") as jar:
+                jar.write(server / "StructureProbe.class", "StructureProbe.class")
+                jar.writestr("plugin.yml", "name: StructureProbe\nmain: StructureProbe\nversion: '1'\n"
+                             "api-version: '1.21'\ndepend: [FastAsyncWorldEdit, BetterStructures]\n")
+            for phase in ("WRITE", "READ"):
+                if phase == "READ":
+                    (server / "read-structure").touch()
+                marker = "EC_STRUCTURE_" + phase + "_UNLOADED"
+                def wait_structure():
+                    import time
+                    for _ in range(100):
+                        log = path.read_text(errors="replace")
+                        if marker in log or "IllegalStateException" in log:
+                            break
+                        time.sleep(1)
+                    yield "plugins"
+                verify(server, report, path, labels + ["StructureProbe"], cross, wait_structure())
+                log = path.read_text(errors="replace")
+                if marker not in log or (phase == "WRITE" and "EC_STRUCTURE_CALLBACK" not in log):
+                    raise RuntimeError("Structure verification failed " + phase)
                 for line in path.read_text(errors="replace").splitlines():
                     if ("reload" in line.lower() or "WARN]" in line) and not q.f.SENSITIVE.search(line) and "://" not in line:
                         q.f.note(report, line[:210])
