@@ -341,3 +341,9 @@ Próximo lote deve integrar esta variante do Skript e addons com FAWE EC-P024 e 
 N2 experimental parcial em ambos para Reflect, armazenamento local de Variables, vetor YAML, raio Particle e cuboide Skript-WorldEdit. Escrita e recuperação após reiniciar, quatro blocos restaurados e controle externo preservado. Os demais receberam verificações de inicialização. Sem certificar gameplay.
 
 No lote maior WorldGuard 7.0.22 registrou aviso nas duas partidas. WorldGuardPlugin captura NoSuchMethodError em getWorldEdit().isFolia() e retorna false. Paper não é Folia. Manter aviso e revisar compatibilidade da API. FastAsyncVoxelSniper 3.3.0 registrou default-side ausente ou inválido na primeira partida apenas. SignOverwriteBrush carrega a propriedade e usa o padrão. Validar os dois lados de uma placa com jogador. Ambos eram os últimos builds consultados no Modrinth. O erro antigo de quarentena Jukebox tem controle posterior em 52812040081.
+
+## BetterStructures 2.8.0 oficial — recarga isolada
+
+[52866813750 / 163662019880](https://github.com/mrserluiz/EtherCraft_Test_Server/actions/runs/52866813750/job/163662019880) e841678. Paper 26.4.1 #93. Modrinth Odb8cNql declara até 26.4, SHA-256 b184776889cdc0f8c100304000247fe5073fb23737db4af1d4925577bee82bb1. WorldEdit fornecido por FAWE EC-P024 dd881ca8d0fe74093571905003d1a886d270220b4ec3d687e4a9db068f06a570. Duas partidas e paradas limpas. N2 experimental parcial. Log confirmou Reloaded BetterStructures content após comando. SHA-256 do config.yml após recarga e após reinício 7073b600118e0175581a6ef2a361e1e682145e7ba0a24a6bcff484b1d30bc1dc. A versão 2.7.19 permanece no índice e no lote anterior.
+
+Próximo ciclo deve testar geração de estrutura sintética e descarregamento controlado em mundo descartável antes de reintegrar 2.8.0. Manter avisos WorldGuard e VoxelSniper em revisão. Não repetir lote de 14 com os mesmos hashes e cenário.
