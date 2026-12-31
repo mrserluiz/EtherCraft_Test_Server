@@ -95,5 +95,6 @@ if mode == "release":
 if batch:
     os.environ["FOCUS"] += ",FAWE,Skript-WorldEdit"
     if batch == "full":
+        q.m.CANDIDATES["BetterStructures"] = ("betterstructures", "2.8.0", "Odb8cNql")
         os.environ["FOCUS"] += ",WorldGuard,BetterStructures,FastAsyncVoxelSniper,WorldEditSelectionViewer"
 raise SystemExit(q.main())

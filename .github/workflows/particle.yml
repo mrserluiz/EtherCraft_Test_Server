@@ -77,13 +77,11 @@ jobs:
           ref: e8b55043ec32c3d880cc18963f3a4009bf30879a
           path: upstream-yaml
           persist-credentials: false
-      - name: Reintegrate Skript addons with EC-P024 in two sequential batches
+      - name: Reintegrate Skript addons with EC-P024 with BetterStructures 2.8.0
         env:
           PYTHONPATH: /tmp/ec-yaml
         run: |
           python3 -B scripts/test_quarantine.py
           test "$(git -C upstream-yaml rev-parse HEAD)" = e8b55043ec32c3d880cc18963f3a4009bf30879a
           mvn -B -q -f upstream-yaml/pom.xml package
-          YAML_TEST=upstream EC_EDIT=core python3 -B scripts/particle_probe.py
-          mv test-output/triage.txt test-output/skript-core.txt
           YAML_TEST=upstream EC_EDIT=full python3 -B scripts/particle_probe.py
