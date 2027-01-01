@@ -12,3 +12,7 @@ A primeira rodada usa o perfil público expanded-all-original-deps, Geyser e Flo
 4. Após testes individuais, reagrupar consumidores e executar N2 e N3. Uma linha apenas com # regressao final aciona o lote geral. Nunca usar o conjunto reduzido para aprovar produção.
 
 O relatório de triagem fica sete dias no Actions. O código de saída sinaliza falha se a pilha geral estiver incompleta, mesmo que o processo reduzido encerre limpo. A automação de continuidade deve registrar os resultados persistentes na branch. Nenhuma configuração real, mundo ou JAR é publicado.
+
+## Série de até dez testes
+
+Alterar scripts/series.txt na branch compat-lab-20261228 dispara series.yml. Usar de 1 a 10 nomes distintos do catálogo, um por linha. Cada etapa executa um alvo e dependências em pasta descartável. O limite conta alvos. Um teste pode exigir vários reinícios sequenciais. Uma falha mantém o job vermelho e permite as próximas etapas. Consultar o resumo e series-triage por sete dias. Registrar hashes e resultados antes de trocar o lote. Para repetir apenas uma falha após correção usar quarantine-focus.txt em commit separado. Não disparar outros testes enquanto houver job do laboratório ativo. Preservar os fluxos específicos de integração e regressão final.
