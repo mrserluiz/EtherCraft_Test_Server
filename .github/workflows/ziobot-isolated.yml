@@ -84,7 +84,7 @@ jobs:
                       time.sleep(8)
                       p.stdin.write("ziobot status\n");p.stdin.flush();time.sleep(5)
                       initial=log()
-                      assert "Unknown command" not in initial,"ZioBot status command not handled"
+                      assert re.search(r"Zio: Jogadores: \d+/\d+ \| Discord: desativado",initial),"ZioBot status response missing"
                       # The prior isolated run correctly blocked external DNS.
                       # Recognize ONLY the three specific Paper update-check
                       # errors, and only with both independent isolation proof
@@ -101,10 +101,10 @@ jobs:
                       problems=base.check_output(audited_log(initial),("ZioBot-DSEth",),False)
                       if problems:raise RuntimeError("; ".join(problems))
                       assert "Enabling ZioBot-DSEth" in initial,"Bot did not enable"
-                      base.note(report,"PASS: ZioBot-DSEth startup and console status in no-external-network namespace; model intentionally off.")
+                      base.note(report,"PASS: ZioBot-DSEth startup and console status in no-external-network namespace; Discord intentionally off.")
                       p.stdin.write("stop\n");p.stdin.flush();assert p.wait(timeout=90)==0,"Unclean shutdown"
                       assert "Stopping server" in log() and not base.ERROR.search(audited_log(log())),"Unexpected complete-log error"
-                      base.note(report,"PASS: clean stop; identity, events, delivery, Firebase and actual model inference were not tested against production.")
+                      base.note(report,"PASS: clean stop; Discord gateway and real registration were not tested.")
                   finally:
                       if p.poll() is None:
                           p.terminate()
@@ -120,7 +120,7 @@ jobs:
         if: always()
         run: |
           if [ -f test-output/ziobot-report.txt ]; then cat test-output/ziobot-report.txt >> "$GITHUB_STEP_SUMMARY"; fi
-          if [ -f test-output/ziobot-console.log ]; then grep -E 'TESTLAB_NETWORK_ISOLATED|Enabling ZioBot-DSEth|Disabling ZioBot-DSEth|ZioBot-DSEth:|ERROR|Exception' test-output/ziobot-console.log | grep -Evi 'password|token|credential|secret|private.key|authorization|api.key|bearer|device.code' | tail -40 > test-output/ziobot-filtered.txt || true; cat test-output/ziobot-filtered.txt; fi
+          if [ -f test-output/ziobot-console.log ]; then grep -E 'TESTLAB_NETWORK_ISOLATED|Enabling ZioBot-DSEth|Disabling ZioBot-DSEth|Zio:|ERROR|Exception' test-output/ziobot-console.log | grep -Evi 'password|token|credential|secret|private.key|authorization|api.key|bearer|device.code' | tail -40 > test-output/ziobot-filtered.txt || true; cat test-output/ziobot-filtered.txt; fi
       - uses: actions/upload-artifact@v5
         if: always()
         with:
