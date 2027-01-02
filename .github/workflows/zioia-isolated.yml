@@ -59,7 +59,7 @@ jobs:
           base.note(report,"New ZioIA SHA-256="+hashlib.sha256(own.read_bytes()).hexdigest())
           with tempfile.TemporaryDirectory(prefix="zioia-isolated-") as tmp:
               server=Path(tmp);(server/"plugins").mkdir()
-              base.paper(server,"26.3",278,report)
+              base.paper(server,"26.4.1",93,report)
               base.prepare(server,(),False)
               # Warm the official Paper launcher/libraries with no custom
               # plugins at all, before the network-isolated second boot.
@@ -111,6 +111,11 @@ jobs:
                           try:p.wait(timeout=15)
                           except subprocess.TimeoutExpired:p.kill();p.wait(timeout=10)
           PY
+      - uses: actions/upload-artifact@v5
+        with:
+          name: ZioIA-Paper-26.4.1-candidate
+          path: zio-source/zioia/target/zioia-0.5.7.1-TEST.jar
+          if-no-files-found: error
       - name: Show filtered synthetic diagnostic markers
         if: always()
         run: |
